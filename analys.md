@@ -1,174 +1,98 @@
-```markdown
-# Analisis & Rancangan Sistem Informasi Bengkel (CodeIgniter 4)
+Asumsi Proyek (Small-Medium Workshop)
+Skala bengkel: Kecil-menengah, 1–2 lokasi, beberapa mekanik, kasir, dan 1 pemilik. Tidak multi-cabang dengan sinkronisasi real-time di tahap awal (Asumsi).
+Pengguna sistem: Hanya Owner (Pemilik) dan Kasir yang login; Mekanik/Gudang tidak perlu login di MVP (Asumsi).
+Data awal: Pengembangan dari nol tanpa data nyata – data awal (master customers, parts, dsb.) dapat di-seed/import manual CSV.
+Proses bisnis: Transaksi sederhana (cash/kartu debit). Tidak ada modul akuntansi terperinci, ecommerce, atau integrasi pihak ketiga.
+Stok & transaksi: Stok dihitung dengan ledger (masuk/keluar), tidak boleh negatif; riwayat pelayanan kendaraan disimpan; estimasi/WO belum mengurangi stok sampai finalisasi.
+Catatan: Bagian yang bergantung asumsi (skala bengkel, pengguna login, dsb.) ditandai di atas. Seluruh rencana berikut mengacu pada konteks ini.
 
-## Asumsi Proyek
-- **Bengkel kecil-menengah:** Misal 1–3 mekanik, 1–2 kasir/admin, 1 pemilik, 1–2 lokasi. *(Asumsi: fokus satu cabang; multi-cabang belum didukung MVP.)*
-- **Pengguna:** Hanya pemilik dan kasir. Mekanik/gudang tidak perlu login; mereka hanya menerima work order dan menandai penggunaan suku cadang. *(Asumsi: kasir mencatat semua aktivitas layanan/mekanik.)*
-- **Pelayanan:** Pelanggan datang langsung (walk-in), tidak ada booking online pada tahap awal. Pembayaran sebagian hanya jika benar-benar diperlukan *(lebihkan asumsi: pembayaran penuh saat serah terima barang).*
-- **Data awal:** Tidak ada migrasi data. Semua master data (pelanggan, kendaraan, barang, jasa, supplier) dimasukkan dari nol.
+1. Kebutuhan Lapangan
+Pemilik bengkel: Butuh laporan ringkasan keuangan/penjualan harian, stok barang, omset jasa, dan riwayat kunjungan kendaraan pelanggan. Harus bisa melihat riwayat servis per kendaraan/pelanggan, dan stok sparepart tanpa pencatatan manual hilang.
+Kasir: Butuh antarmuka untuk input transaksi penjualan barang/jasa, pembuatan work order atau estimasi service, serta pencetakan nota/invoice. Juga perlu cek/penyesuaian stok saat melayani atau menerima barang dari supplier.
+Mekanik/Gudang (tidak login): Menyerahkan catatan parts yang digunakan; permintaan penarikan suku cadang dicatat oleh kasir. Masalah umum: stok tak tercatat atau transaksi belum masuk sistem, rekonsiliasi manual. Sistem harus mencegah stok minus dengan validasi stok saat stock-out.
+Masalah umum di bengkel kecil: sering kehilangan riwayat servis kendaraan (stiker servis tidak tercatat), perhitungan stok manual sehingga mudah salah, pelanggan/kendaraan sulit dilacak kunjungannya, dan pembukuan terpisah (excel/catatan kertas). Sistem harus mengisi kekosongan tersebut.
 
-Semua rancangan berikut dibuat dengan asumsi di atas – bagian yang tergantung asumsi ditandai.
+2. Alur Kerja (Workflow End-to-End)
+Pelanggan datang: Kasir/owner mencari data pelanggan (nama/nomor HP) atau buat baru (Asumsi data pelanggan minimal: nama, HP). Tambahkan kendaraan terkait (merk, tipe, nomor polisi).
+Pembuatan Estimasi/WO: Kasir membuat Work Order atau faktur: pilih jenis jasa (service rutin, perbaikan), tambahkan sparepart yang diperkirakan diperlukan. Data ini hanya estimasi awal – stok belum dikurangi (Asumsi: WO finalisasi, baru kurangi stok).
+Pengerjaan oleh mekanik: Mekanik mengambil parts dari gudang; kasir mencatat keluarnya stok via transaksi stock-out (Inventory Service). Stok otomatis dikurangi. WO ditandai selesai jika semua pekerjaan done. Jika parts tidak tersedia, kasir melakukan stok-in dari supplier.
+Penjualan & Pembayaran: Setelah service selesai, kasir buat Invoice akhir untuk pelanggan: items = jasa + parts yang digunakan. Total dihitung, payment dicatat (cash/kartu). Invoice dicetak (PDF/print nota). Pada saat finalisasi invoice, bila belum dikurangi, kurangi stok parts yang terpakai. (Pastikan satu titik mutasi stok – contoh: stok sudah dikurangi saat stock-out saat WO, jadi tidak dikurangi lagi saat invoice, kecuali ada parts baru yang tiba).
+Riwayat & Laporan: Sistem menyimpan setiap transaksi (WO, invoice, pembayaran) dan mutasi stok. Pemilik dapat melihat riwayat servis per kendaraan/pelanggan. Laporan stok (sisa/masuk/keluar), penjualan harian, buku besar sederhana disediakan. Data pelanggan dan kendaraan dapat ditampilkan untuk pelacakan kunjungan berikutnya.
+Catatan Teknis: Pada setiap langkah mutasi stok atau transaksi penting (membuat invoice, pembayaran), gunakan transaksi basis data ($db->transStart() / transComplete()) agar atomic dan mencegah duplikasi. Validasi agar stok tak negatif diterapkan di InventoryService. Draft WO tidak mengurangi stok (hanya reserve manual jika perlu, tapi fitur reservasi stok kompleks tidak diimplementasikan MVP).
 
----
+3. Modul & Output (CI4)
+Master Data:
+Pelanggan (customers): tabel soft-delete dengan kolom deleted_at. CRUD (tambah/ubah/hapus) di controller CustomerController.
+Kendaraan (vehicles): terhubung ke pelanggan (FK). Kolom (plat, merk, tipe). Soft-delete.
+Sparepart (parts): stok awal, harga, deskripsi. Soft-delete.
+Jasa (services): daftar jenis layanan/jasa (nama, harga/jam). Soft-delete.
+Supplier (suppliers): data suplier barang (nama, kontak). Soft-delete.
+(Implementasikan $useSoftDeletes = true pada model CI4 untuk tabel-tabel master relevan.)
+Work Order / Estimasi:
+Tabel: work_orders (id, customer_id, vehicle_id, tanggal, status, catatan), relasi ke work_order_items (jasa) dan work_order_parts (sparepart). Draft diisi oleh kasir sebelum pengerjaan. Halaman buat/edit WO memungkinkan menambah baris jasa dan sparepart (Dynamic Row via Alpine.js/HTMX). (Tidak mengurangi stok sampai final).
+Output: Layar WO list (pending/selesai), detail WO (cetak alternatif PDF estimasi jika perlu).
+Inventory / Stok:
+Tabel: inventory_transactions (tipe masuk/keluar/adjustment, tanggal, keterangan, qty, part_id, related_id). Ini berisi mutasi stok.
+Logika: InventoryService mengurusi stock-in (dari pembelian), stock-out (ke WO/penjualan), dan penyesuaian. Saat stok-out, cek ketersediaan, rollback jika negatif. Transaksi DB untuk memastikan konsistensi.
+Output: Halaman form Penambahan Stok (dari supplier) dan Pengeluaran Stok (konfirmasi WO), plus laporan stok saat ini dan histori mutasi (filter per part, tanggal). Ekspor CSV/Excel.
+Penjualan / Invoice:
+Tabel: invoices (id, tanggal, total, customer_id, vehicle_id, status_bayar) dan invoice_items (tipe = jasa/part, item_id, qty, harga).
+Logika: Setelah WO selesai, kasir membuat invoice final. Harga jasa ditambahkan ke total. Jika parts yang dipakai belum dikurangi, kurangi stok di sini. Gunakan transaksi DB untuk lengkap semua update (stok, penjualan, perubahan status).
+Output: Form Invoice POS (pilih WO/entry manual jasa, part). Cetak nota/faktur ke printer (gunakan template HTML).
+Pembayaran:
+Tabel: payments (id, invoice_id, amount, metode, tanggal).
+Logika: Setelah pembayaran, status invoice berubah lunas. Jika ada pelunasan sebagian di depan, catat partial payment.
+Output: Halaman input pembayaran untuk invoice, laporan piutang (jika ada).
+Laporan & Dashboard:
+Ringkasan keuangan harian (total penjualan, laba kasir). Laporan dasar: penjualan per periode, daftar piutang, stok minimum.
+Ekspor laporan ke Excel/CSV via PhpOffice\PhpSpreadsheet (lihat Paket).
+Cetak invoice/estimasi/PO ke PDF menggunakan Dompdf\Dompdf (membuat view HTML lalu render PDF). Template sederhana (header bengkel, detail item, footer catatan). Pastikan opsi printer-friendly (lebar kertas struk/A4).
+User & Role Management:
+Tabel: Shield menyediakan users, auth_identities, auth_logins, auth_token_logins, auth_remember_tokens, auth_groups_users, auth_permissions_users (setelah migrasi Shield). Secara bawaan, nama tabel ini dapat disesuaikan di app/Config/Auth.php. (Tidak perlu buat manual – jalankan php spark migrate --all setelah shield:install).
+Role owner dan cashier didefinisikan di konfigurasi Shield (grup pengguna); pivot auth_groups_users mengasosiasi user ke grup. Permissions tambahan umumnya tidak diperlukan awalnya, cukup filter berbasis grup (kasir tidak bisa akses manajemen pengguna/setting). Bypass fitur register umum (disable pendaftaran publik). Password & session dikelola Shield (hashing bawaan, cookie/session CI4).
+Output: Halaman manajemen user (oleh pemilik): buat user baru, atur grup (owner/cashier). Filterkan rute/menu menggunakan filter('role:owner') atau custom Shield filter di app/Config/Filters.php.
+4. Rekomendasi Package/Library CI4
+Framework CI4: codeigniter4/framework (versi ^4.7) – target PHP >= 8.2. Laravel Eloquent/spatie tidak diperlukan. Gunakan spark CLI untuk buat migration, seeder, dll.
+Autentikasi & Otorisasi: codeigniter4/shield – paket resmi untuk auth CI4, mendukung session login, CSR, reset password, dsb. Shield menyertakan konsep groups (dapat dipakai sebagai roles “owner”/“cashier”) serta permissions granular (jika dibutuhkan). Default migrasi Shield membuat tabel user dan pivot untuk group/permission. Konfig app/Config/Auth.php atur nama tabel dan grup; gunakan filter bawaan (auth dan role:owner) untuk membatasi akses. (Membutuhkan PHP >=8.2.)
+PDF/Invoice: dompdf/dompdf – library HTML-to-PDF populer. Install via Composer (composer require dompdf/dompdf). Dompdf dapat memproses template view CI4 (HTML+CSS) menjadi PDF faktur/nota. Persyaratan: PHP ≥7.1, ekstensi DOM, MBString, GD, dan library font/svg. Cukup ringan untuk layout sederhana; implementasikan di Service/Helper untuk output PDF (misalnya InvoicePdfService).
+Excel/CSV Export: phpoffice/phpspreadsheet – library PHP unggulan untuk baca/tulis spreadsheet (XLSX, CSV). Versi terbaru memerlukan PHP ≥8.2 (sesuai CI4). Install via Composer. Gunakan untuk ekspor laporan stok/penjualan ke file Excel atau CSV. Untuk import awal stok/dataset, juga bisa pakai PhpSpreadsheet (atau fungsi native PHP untuk CSV jika data sederhana).
+Audit/Logging: Opsi: tatter/audits – library komunitas untuk log operasi Model CI4. Versi 1.x kompatibel CI4 (v1.1.3, PHP 7.4+). Jika dipasang, dapat otomatis mencatat insert/update/delete model (menghasilkan tabel audits). Namun untuk kebutuhan sederhana, cukup implementasi manual: panggil log_message() bawaan CI4 atau simpan ke tabel custom activity_logs di App\Models pada Service tertentu (mis. simpan event penting: pembuatan invoice, stok out). Pilih tatter/audits jika butuh log objek siap pakai; khususnya bisa dicoba di modul WO/Invoice. Jika belum perlu, lewati dulu (Asumsi MVP minimal).
+Upload/Media: CI4 UploadedFile handling bawaan (no extra package). Untuk foto kendaraan atau bukti, cukup $this->request->getFile('photo') + validasi (is_image, max size) dan simpan ke writable/uploads. Simpan path di DB. Pastikan CORS/CSP dan validasi tipe file agar aman. (Library pihak ketiga image manager tidak diperlukan untuk MVP.)
+Frontend: Views CI4 + Tailwind CSS (stilihan utilitas sederhana) untuk layout form dan tabel. Opsional gunakan Alpine.js untuk interaktivitas ringan (tambah baris sparepart/jasa pada form invoice/WO) tanpa heavy framework. Hindari generator admin (QuickAdmin, Voyager, dsb) agar UI tetap custom sesua kebutuhan.
+Debug/Dev: Aktifkan CodeIgniter Debug Toolbar di lingkungan development (CI_ENVIRONMENT) untuk profiling, query log, dsb. Gunakan log_message() dan $this->logger CI4 untuk pencatatan masalah runtime. PHPUnit sudah tersedia lewat vendor/bin/phpunit atau php spark test – siapkan test untuk service/transaksi kritis (mis. alur WO→Invoice→pembayaran, mutasi stok). CI4 menyediakan Model Factories dan Seeder untuk uji data.
+Catatan: Semua paket di atas sudah dapat diverifikasi via Packagist/GitHub terkini (ver. tanggal 2026-12-03). Hanya gunakan versi stabil: CI4 ^4.7, Shield ^1.1, Dompdf ~v3.x, PhpSpreadsheet latest. Contoh perintah Composer: composer require codeigniter4/shield:^1.1 dompdf/dompdf phpoffice/phpspreadsheet tatter/audits.
 
-## 1. Kebutuhan Lapangan
-
-### MVP (Fokus Utama)
-- **Data Pelanggan & Kendaraan:** Daftarkan pelanggan (nama, kontak) dan kendaraan (nomor plat, model, tahun, dll) sebagai entitas utama untuk riwayat. Koneksi kendaraan-ke-pemilik wajib (untuk mobil/motor konsisten terhubung).
-- **Data Inventory:** Data sparepart (kode, nama, harga beli/jual, stock). Catatan stok otomatis berkurang saat dipakai dan bertambah saat pembelian. Cek persediaan real-time untuk menghindari kekurangan.
-- **Layanan/Jasa:** Data jenis jasa servis (misal “ganti oli”, “engine tune-up”) dengan tarifnya. Jasa tidak berhubungan dengan inventory, tapi harus ada untuk perhitungan biaya tenaga kerja.
-- **Work Order / Servis:** Pencatatan tiap job/service: identifikasi kendaraan/pelanggan, buat estimasi (parts + jasa), tetapkan mekanik (hanya nama sebagai label, tanpa login). Setelah mekanik selesai, catat aktual (spare part terpakai, waktu/jasa terpakai).
-- **Penjualan (POS) & Invoice:** Menggabungkan penjualan sparepart dan jasa dalam satu nota (invoice) per transaksi. Sistem mencetak invoice/faktur yang mencantumkan rincian part dan jasa. *(Asumsi: satu nota gabungan; solusi agar nota penjualan dan nota servis dibedakan formatnya jika perlu.)*
-- **Pembayaran:** Dukungan pembayaran tunai dan transfer (boleh dicatat manual sebagai “non-tunai”). Umumnya transaksi bayar lunas. Pembayaran sebagian hanya jika opsi kredit/utang diizinkan *(fase awal: batasi atau hindari).*
-- **Update Riwayat Kendaraan:** Setiap selesai servis, simpan riwayat pada kendaraan (tanggal, pekerjaan, total biaya) untuk referensi berikutnya.
-- **Laporan Dasar:** Laporan harian bulanan berupa penjualan (kasir/pengeluaran kas), stok (stok berjalan, stok minimum), dan ringkasan servis (jumlah servis, pendapatan). Juga laporan kendaraan (riwayat lengkap per kendaraan).
-- **User & Role:** Dua peran: pemilik (akses penuh, termasuk manajemen pengguna, laporan keuangan) dan kasir (akses operasional: pendaftaran, transaksi, akses laporan dasar).
-
-### Kebutuhan Lanjutan / Fitur Tambahan (Fase Berikutnya)
-- **Manajemen Piutang/Retur:** Sistem utang piutang jika pelanggan bayar tertunda, pencatatan retur barang/jasa. *(Belum MVP karena kompleks.)*
-- **Reorder Otomatis:** Peringatan stok minimum & generate permintaan beli ke supplier.
-- **Laporan Laba Rugi / Kas:** Perhitungan laba berdasarkan harga beli/jual (kas masuk dan keluar). Arus kas (cashflow) harian/bulanan. *(Untuk MVP cukup ringkasan pendapatan.)*
-- **Integrasi Pembayaran Digital:** QRIS atau payment gateway, integrasi e-mail/SMS notifikasi (jika nanti perlu online); tidak dibangun awal karena kompleks.
-- **Manajemen Akun Mekanik:** Login mekanik, booking online, CRM, payroll, BI, dan fitur lanjutan tidak masuk scope awal.
-
-**Masalah riil sering ditemui:** Pencatatan manual (buku) menyebabkan data hilang/kesalahan, stok tidak terkontrol (selisih stok), sulit melacak barang terlaris atau sisa stok, nota/dokumen servis yang seragam membingungkan admin, dan ketiadaan riwayat kendaraan/estimasi terdokumentasi. Aplikasi ini harus mengatasi masalah tersebut secara minimal.
-
----
-
-## 2. Alur Kerja (Workflow End-to-End)
-
-1. **Database Lookup / Pendaftaran:** Pelanggan datang (walk-in). Kasir cari data pelanggan berdasarkan nama atau nomor plat kendaraan. Jika belum terdaftar, input Data Pelanggan dan Data Kendaraan baru (hubungkan ke pelanggan).
-2. **Inspeksi Awal & Estimasi:** Kasir/owner mencatat keluhan/layanan yang diperlukan. Buat Work Order (WO) berupa estimasi: pilih jenis jasa (biaya tenaga kerja) dan spare part yang perkiraan diperlukan (dengan qty). Catat mekanik yang ditugasi (hanya nama). Status WO masih `Draft/Estimasi`.
-3. **Otorisasi Layanan:** Pemilik (atau kasir mewakili pemilik) meninjau estimasi. Jika setuju, atur status WO ke `Approved/In Progress`. *(Asumsi: Owner/manager menyetujui secara offline lalu kasir ubah status di sistem.)*
-4. **Pengerjaan Servis:** Mekanik melaksanakan pekerjaan. Bagian inventory: setiap kali mekanik mengambil spare part, kasir melakukan pengeluaran stok (`stock-out`) pada sistem (mengurangi stok). Jasa mekanik dicatat (misalnya menit/jam yang dipakai) jika diperlukan perhitungan berbeda. Catat tanggal mulai dan target selesai. Status WO: `In Progress`.
-5. **Pengeluaran Spare Part & Tambahan Pekerjaan:** Jika terjadi tambahan pekerjaan atau penggantian suku cadang lain saat pengerjaan, perbarui WO (tambahkan item dan harga). Jika perlu spare part yang tidak ada, kasir/owner lakukan pembelian ke supplier (pembaruan stok masuk) sebelum dipakai. Setiap mutasi stok (`in`/`out`) dicatat (lihat titik mutasi stok di bawah).
-6. **Penyelesaian Servis:** Setelah semua pekerjaan selesai, ubah status WO menjadi `Completed`. Total biaya dihitung (jumlah jasa + harga part).
-7. **Invoice/Nota:** Sistem meng-generate nota final gabungan (`parts + jasa`) berdasarkan detail WO. Invoice memicu pencatatan transaksi: kurangi stok part (jika belum dikurangi) dan jadikan pendapatan tertagih. Cetak/serahkan nota ke pelanggan. *(Titik mutasi stok: stok dikurangi saat penggunaan part, dan transaksi baru dicatat saat invoice dibuat; titik mutasi kas terjadi saat pembayaran.)*
-8. **Pembayaran:** Pelanggan membayar (tunai atau non-tunai). Kasir merekam pembayaran terkait invoice. Jika pembayaran penuh, status invoice jadi `Paid`. Jika pembayaran sebagian diperbolehkan *(asumsi minim)*, rekam sisanya sebagai `Outstanding`. Setiap pembayaran masuk mengubah kas/arus kas.
-9. **Penutupan & Update Riwayat:** Setelah lunas, WO/archive selesai; catat riwayat servis di data kendaraan untuk referensi. Data historis WO dan invoice disimpan.
-
-### Titik Mutasi Penting
-- **Stok Sparepart:** Berubah saat ada `stock-out` (sparepart dikeluarkan untuk WO atau penjualan langsung) dan `stock-in` (pembelian suku cadang). Harus direkam di inventory ledger (atomic).
-- **Transaksi Keuangan:** Saat invoice dibuat, simpan entri piutang/pendapatan (meski bisa di-post saat bayar). Saat pembayaran, simpan entri kas masuk dan kurangi utang pelanggan. Transaksi invoice+payment harus atomic untuk konsistensi.
-- **Audit:** Semua perubahan (pembuatan WO, perubahan status, mutasi stok, pembayaran) dicatat dalam log aktivitas untuk audit (pakai activity log). Ini menjaga idempotency: misalnya, mencegah stok berkurang dobel jika invoice diduplikasi.
-
-### State Machine (Status WO/Invoice)
-- **WO:** `Draft` → `Approved` → `In Progress` → `Completed` → `Invoiced/Closed`.
-- **Invoice:** `Unpaid` → `Paid` (bisa inklusif partial jika skema kredit).
-
-Untuk penjualan sparepart saja (tanpa servis), prosedurnya mirip: buat WO/Invoice hanya dengan item part (tanpa jasa) dan lakukan pembayaran. Disarankan memakai satu sistem invoice terintegrasi untuk semua penjualan (`parts + service`), agar sederhana dan laporan konsisten (menjadi perbedaan jenis baris dalam satu nota, bukan modul terpisah).
-
----
-
-## 3. Modul & Output
-
-Rancang modul inti minimal dan entitas utamanya sebagai berikut:
-
-- **Master Pelanggan (Customer):**
-  - **UI:** Halaman daftar pelanggan, fitur pencarian, detail, tambah/edit pelanggan (nama, alamat, telepon, email).
-  - **Tabel:** `customers` (`id`, `nama`, `kontak`, `email`, `alamat`, `…`, `timestamps`, `deleted_at`).
-  - **Relasi:** One-to-many ke `vehicles`.
-  - **Soft Delete:** Ya (`$useSoftDeletes = true` pada `CustomerModel`, agar riwayat layanan tidak hilang). - **Master Kendaraan (Vehicle):** - **UI:** Daftar kendaraan (kolom: no. plat, model, tahun, pelanggan). Bisa ditambah dari halaman pelanggan. - **Tabel:** `vehicles` (`id`, `customer_id` FK, `plat_nomor` unique, `tipe`, `merk`, `tahun`, `…`, `deleted_at`). - **Relasi:** `belongsTo` `customers`, `hasMany` `work_orders`. - **Unique:** `plat_nomor`. - **Soft Delete:** Ya (`$useSoftDeletes = true` pada `VehicleModel`, untuk menjaga history).
-- **Master Mekanik:** *(Opsional untuk log kerja)*
-  - **UI:** Daftar mekanik (nama, keahlian). Sistem tidak memerlukan login mekanik, hanya penyebutan nama di WO.
-  - **Tabel:** `mechanics` (`id`, `nama`, `spesialisasi`, `…`).
-- **Master Sparepart (Items):**
-  - **UI:** List stok (kode, nama, harga beli, harga jual, stok sisa, supplier). Form tambah/edit sparepart.
-  - **Tabel:** `parts` (`id`, `kode` unique, `nama`, `unit_harga_beli`, `unit_harga_jual`, `stock`, `unit`, `supplier_id` FK, `…`, `deleted_at`).
-  - **Relasi:** `belongsTo` `suppliers` (opsional), `hasMany` `purchase_items`, `work_order_parts`.
-  - **Soft Delete:** Ya (`$useSoftDeletes = true` pada `PartModel`). - **Master Jasa (Service Catalog):** - **UI:** Daftar jenis jasa/labor (kode/judul, deskripsi, tarif per unit). - **Tabel:** `services` (`id`, `kode` unique, `nama`, `deskripsi`, `harga`, `deleted_at`). - **Relasi:** `hasMany` `work_order_services`. - **Soft Delete:** Ya (`$useSoftDeletes = true` pada `ServiceModel`).
-- **Master Supplier:**
-  - **UI:** Daftar supplier, tambah/edit (nama, kontak, alamat).
-  - **Tabel:** `suppliers` (`id`, `nama`, `kontak`, `alamat`, `…`).
-  - **Relasi:** `hasMany` `purchases` atau `parts`.
-- **Pembelian (Purchases):** *(Opsional tahap awal; dianggap tambahan jika inventory perlu masuk.)*
-  - **UI:** List pembelian (no. PO, tanggal, supplier, total). Form buat PO/pembelian: tambah baris item sparepart + qty.
-  - **Tabel:** `purchases` (`id`, `supplier_id`, `tanggal`, `total`, `…`), dan `purchase_items` (`purchase_id` FK, `part_id` FK, `qty`, `harga_beli`).
-  - **Output:** Cetak PO/nota pembelian (PDF). Update stok: saat menerima barang, stok sparepart bertambah (`stock-in`, mutasi tercatat).
-  - **Relevansi:** Jika langsung beli offline, untuk MVP bisa tambahkan stok manual tanpa modul pembelian.
-- **Inventory / Stok Barang:**
-  - **UI:** Tabel mutasi stok (`in`/`out`) per sparepart, fitur stock opname (adjustment). Laporan stok (daftar barang, stock sisa, stock minimum).
-  - **Tabel:** `inventory_transactions` (`id`, `part_id`, `type_enum` `[IN/OUT/ADJ]`, `qty`, `tanggal`, `ref_id`/`ref_type`, `keterangan`).
-  - **Constraint:** Stok tidak boleh negatif (cek di aplikasi/database).
-- **Work Order / Service:**
-  - **UI:** Daftar work order (WO), dengan filter/status. Form WO baru: pilih pelanggan, kendaraan, tambah item servis (dari katalog) dan sparepart (dari stok) dengan qty. Tetapkan mekanik.
-  - **Tabel:** `work_orders` (`id`, `customer_id`, `vehicle_id`, `tanggal_buat`, `status`, `total_estimasi`, `total_aktual`, `mekanik_id`, `keterangan`, `created_by`, `approved_by`, `completed_by`, `timestamps`).
-  - **Tabel Detail:**
-    - `work_order_services` (`id`, `work_order_id`, `service_id`, `qty`, `price`) – rincian jasa yang diberikan.
-    - `work_order_parts` (`id`, `work_order_id`, `part_id`, `qty`, `unit_price`) – bagian suku cadang dipakai.
-  - **Relasi:** `work_orders` `belongsTo` customer/vehicle/mechanic; `hasMany` ke detail jasa/parts.
-  - **Output:** Cetak work order slip/estimasi (opsional: untuk diserahkan ke mekanik).
-- **Penjualan / Invoice / POS:**
-  - **UI:** Daftar invoice / penjualan, filter periode/status (`due`/`paid`). Saat WO selesai, buat invoice otomatis (atau manual): list gabungan jasa + sparepart (ambil dari WO). Bisa juga bikin invoice tanpa WO (untuk penjualan sparepart-only): form pilih sparepart dan qty, customer, kendaraan (opsional).
-  - **Tabel:** `invoices` (`id`, `work_order_id` nullable, `invoice_no`, `tanggal`, `customer_id`, `vehicle_id`, `subtotal`, `pajak` (jika ada), `diskon`, `total`, `status` `[Unpaid/Paid]`, `paid_amount`, `created_by`, `timestamps`).
-  - **Tabel Items:** `invoice_items` (`id`, `invoice_id`, `item_type` enum`[service/part]`, `item_id`, `qty`, `unit_price`, `total_price`).
-  - **Output Cetak:** Invoice/Struk penjualan (PDF/print), yang mencantumkan detail, pajak, total, logo bengkel, dsb.
-- **Pembayaran (Payments):**
-  - **UI:** Tabel pembayaran, dan form “bayar tagihan”: pilih invoice, masukkan jumlah, metode (tunai/transfer), tanggal. Jika bayar sebagian, sisanya tercatat sebagai piutang (utang pelanggan).
-  - **Tabel:** `payments` (`id`, `invoice_id`, `tanggal`, `jumlah`, `metode`, `keterangan`, `created_by`).
-  - **Efek:** Update `invoice.paid_amount` dan jika lunas, `invoice.status` jadi `Paid`. Update kas/arus kas pada laporan.
-- **Laporan & Dashboard:**
-  - **UI:** Halaman ringkasan (dashboard) untuk pemilik: penjualan hari ini, saldo kas, stok menipis. Menu Laporan: Laporan Penjualan harian/bulanan (termasuk jasa vs part), Laporan Stok (barang tersisa, permintaan order), Laporan Riwayat Kendaraan (servis per kendaraan), dan Laporan Keuangan sederhana (pendapatan vs biaya pembelian).
-  - **Output:** Tampilkan di layar; sediakan opsi export PDF/Excel untuk laporan penting (misalnya laporan stok dan penjualan) dengan `dompdf/dompdf` dan `phpoffice/phpspreadsheet`.
-- **User & Role:**
-  - **UI:** *(Hanya untuk Pemilik)* halaman manajemen pengguna: Buat akun kasir, atur role (`owner`/`cashier`).
-  - **Tabel:** Gunakan tabel bawaan **CodeIgniter Shield** (`users`, `auth_identities`, `auth_groups_users`, `auth_permissions_users`) untuk autentikasi, *groups/roles*, dan *permissions*, serta relasi `created_by`/`approved_by` ke `users.id`.
-  - **Keamanan:** Semua route/auth menggunakan CodeIgniter Shield, *password hashing* bawaan CI4/Shield, dan HTTPS.
-
-**Skema Domain Model Inti:** Entitas utama: `Customers` (pelanggan), `Vehicles` (kendaraan), `Parts` (sparepart), `Services` (jasa), `Suppliers`, `WorkOrders`, `Invoices`, `Payments`, `Users`/`Shield Groups & Permissions`, `InventoryTransactions`. Relasi misal: `vehicle` `belongsTo` `customer`; `WO` `belongsTo` `vehicle` & `customer`; `WO` `hasMany` `parts`/`services`; `invoice` `belongsTo` `WO`/`customer`; `payment` `belongsTo` `invoice`. Desain DB minimal cukup denormalisasi seperlunya (misal simpan harga barang/jasa di detail untuk snapshot). Gunakan foreign key dan index untuk kolom pencarian (`plate`, `invoice_no`). Gunakan soft delete (`deleted_at` + `$useSoftDeletes = true`) untuk tabel master (`pelanggan`, `kendaraan`, `sparepart`, `jasa`) agar histori tidak hilang. Hindari over-normalisasi (misal tabel kategori barang hanya jika perlu).  **Menu Contoh (MVP vs Lanjutan):** - **MVP:** Dashboard, Pelanggan, Kendaraan, Sparepart, Jasa, Work Order, Invoice/Penjualan, Pembayaran, Laporan Dasar, Pengguna (Only Owner). - **Fase Berikut:** Pembelian, Supplier, Stok opname/adjustment, Laporan Lanjutan (Keuangan, Laba Rugi), Notifikasi stok rendah.  ---  ## 4. Rekomendasi Package & Ekosistem CodeIgniter 4  - **Framework Inti:** **CodeIgniter 4** (`codeigniter4/framework`, seri `4.7.x`, gunakan constraint `^4.7`). Pastikan ekstensi PHP inti CI4 aktif (`intl`, `mbstring`, `json`, `curl`, serta ekstensi driver DB `mysqli`/`pdo_mysql` atau `pgsql`). - **Autentikasi & Role/Permission:** **`codeigniter4/shield`** untuk manajemen *login/session/token*, *groups/roles* (`owner`, `cashier`), dan *permissions* melalui *authorization filters* serta *helper* Shield (`auth()->user()`, `inGroup()`, `can()`). - **PDF / Invoice:** **`dompdf/dompdf`** (diinstal via Composer dan dipanggil lewat `Service`/`Helper` CI4) untuk merender *view* HTML nota/invoice dan PO ke PDF/cetak. Umumnya cukup untuk layout nota standar; pastikan ekstensi `ext-dom` dan `ext-mbstring` (serta `ext-gd` bila memakai gambar/logo) tersedia. - **Export / Import Excel & CSV:** **`phpoffice/phpspreadsheet`** untuk mengekspor laporan stok/penjualan ke `.xlsx`/`.csv` dan membaca file impor data awal (seperti stok awal sparepart). Pastikan ekstensi `ext-zip`, `ext-xml`/`ext-dom`, dan `ext-gd` aktif pada PHP. - **Upload / Media:** Gunakan validasi file bawaan CI4 (`$this->request->getFile(...)`) dan simpan berkas ke folder terkelola (`writable/uploads` atau storage terpisah) bila kelak ada foto kendaraan/bukti transfer. Untuk MVP, skip *media library* berat agar tetap sederhana.
-- **Activity / Audit Log:** Evaluasi **`tatter/audits`** untuk pelacakan perubahan data *model* di CI4, namun untuk aksi domain kritis (`buat WO`, `ubah status`, `mutasi stok`, `pembayaran`) dan penjagaan *idempotency*, rekomendasikan **tabel `activity_logs` ringan** yang dipanggil langsung dari *Service layer* (dapat dikombinasikan dengan `tatter/audits` jika diinginkan, setelah memverifikasi kecocokan versi terhadap `codeigniter4/framework` `4.7.x` dan PHP yang dipakai).
-- **Frontend:** Gunakan *View* PHP native CodeIgniter 4 + **Tailwind CSS** (opsional **Alpine.js** untuk form dinamis seperti tambah baris *sparepart* dan jasa). Hindari *admin panel* berat di awal jika kebutuhan CRUD sudah jelas.
-- **Utilities & Testing:** **CodeIgniter Debug Toolbar** (aktif hanya pada `CI_ENVIRONMENT=development`), *built-in* `Logger` (`writable/logs`), serta **PHPUnit** (`vendor/bin/phpunit`) dan *Seeder* CI4 untuk menguji alur WO → invoice → pembayaran, transaksi DB, dan mutasi stok.
-
----
-
-## 5. Anti Over-Engineering (Batasan Fitur)
-
-Hindari implementasi berikut di awal:
-- **Multi-cabang kompleks:** Tidak perlu sinkronisasi real-time antar cabang atau sistem cloud/offline. Fokus satu basis data lokal saja.
-- **Akuntansi Lengkap:** Integrasi jurnal akuntansi/ledger ganda, otomatisasi hitung HPP, pajak PPN, dll. *(Cukup laporan pendapatan kas neto sederhana.)*
-- **Fitur Karyawan Lanjutan:** Modul payroll, shift mekanik, atau CRM/loyalti pelanggan tidak perlu awal (khusus fitur internal backend).
-- **Integrasi Pihak Ketiga:** WhatsApp API, payment gateway online, e-commerce, booking online dinonaktifkan awal, kecuali khusus diminta.
-- **Aplikasi Mobile:** Hanya web responsive; pembuatan native/hybrid mobile ditunda.
-- **Teknologi Berat:** Microservices, event bus, multi-tenant, serverless, integrasi hardware (barcode scanner, POS hardware) tidak perlu; gunakan monolithic modular biasa.
-
-### Arsitektur yang Disarankan
-Modular monolit **CodeIgniter 4**, dengan hubungan relasional (`MySQL`/`MariaDB` atau `PostgreSQL`). Gunakan **Service Layer** (`App\Services`) untuk logika penting (misal proses *checkout invoice* dan mutasi stok agar mudah di-*test*). Jaga semua operasi stok/pembayaran dalam **transaksi DB CodeIgniter 4** (`$db->transException(true)->transStart()` ... `transComplete()` atau `transBegin()`/`transCommit()`/`transRollback()`). Anjurkan **idempotency**: misalnya, cegah pembuatan *invoice* ganda untuk WO yang sama atau pengurangan stok berulang pada satu referensi transaksi. *Queue* hanya jika ada proses berat di fase lanjut. Observability sederhana: gunakan *Logger* CI4, **CodeIgniter Debug Toolbar** di *development*, dan *monitoring* backup DB.  ---  ## 6. Rencana Implementasi  ### Fase/Sprint (Contoh 4 Sprint × 2 Minggu) 1. **Sprint 1:** *Setup* **CodeIgniter 4** (`^4.7`), pasang & konfigurasi **CodeIgniter Shield** untuk *role* `owner` dan `cashier`. Bangun modul Master: Pelanggan, Kendaraan, Sparepart, Jasa, Supplier. *Migration* & *Model* (dengan `$useSoftDeletes = true` pada master relevan) selesai, CRUD via *View* CI4.
-   - *Sprint Deliverable:* Fungsi master data, user login, role/permission.
-   - *Acceptance:* Kasir dapat login, menambah pelanggan/kendaraan/sparepart, data tersimpan (cek DB).
-2. **Sprint 2:** Implementasi Inventory & Pembelian dasar. Tabel `inventory_transactions`. Modul pembelian (entry stok masuk) & mutasi stok (`stock-in`/`stock-out`/`adjustment`) di *Service* dengan transaksi DB dan pencegahan stok negatif.
-   - *Deliverable:* Halaman stok barang + mutasi, pembelian ke supplier.
-   - *Acceptance:* Kasir bisa input penerimaan barang, stok bertambah tercatat. Laporan stok menampilkan jumlah aktual.
-3. **Sprint 3:** Work Order & POS/Invoice. Buat modul WO (estimasi servis). Detail input jasa+parts, tetapkan mekanik. Setelah WO selesai, buat generate invoice. Tabel `invoices` dan `invoice_items`. Cetak nota via **`dompdf/dompdf`**.
-   - *Acceptance:* Kasir membuat WO, memprosesnya ke invoice, invoice tercetak (PDF). Stok sparepart berkurang sesuai WO.
-4. **Sprint 4:** Pembayaran & Laporan. Tambahkan modul pembayaran (hubung ke invoice, status `paid`). Laporan dasar (penjualan harian, stok, riwayat kendaraan) dengan ekspor **`phpoffice/phpspreadsheet`**. Implementasikan *audit log* ringan (`activity_logs` / evaluasi `tatter/audits`).
-   - *Acceptance:* Kasir merekam pembayaran, invoice lunas. Laporan harian menampilkan total pendapatan & stok kritis. Audit log mencatat aksi kunci.
-
-### UAT / Acceptance Criteria
-- **Keamanan:** Otentikasi/autoritas CodeIgniter Shield bekerja (kasir hanya bisa akses fitur yang diizinkan).
-- **Proses Transaksi:** Alur WO → invoice → pembayaran tanpa error, stok terupdate, data konsisten meski reload halaman.
-- **Data Konsistensi:** Tidak ada data hilang saat pembuatan invoice/pembayaran (transaksi DB sukses dan atomik).
-- **Respon UI:** Tampilan validasi jelas (misal, tidak dapat membuat invoice tanpa barang/jasa atau melebihi stok tersedia).
-- **Rollback/Restore:** Backup DB (dump) otomatis setiap hari; uji restore data (restore point recovery).
-
-### Risiko & Mitigasi
-- **Data Manual dan Pelatihan:** Pengguna baru butuh adaptasi. Sediakan manual singkat dan pelatihan input data awal.
-- **Tidak Ada Data Migrasi:** Risiko minimal; bila data lama ada, sediakan fitur import CSV/Excel via `phpoffice/phpspreadsheet`.
-- **Integritas Stok:** Lakukan stok opname berkala; fitur stock adjustment untuk koreksi manual perbedaan fisik.
-- **Keamanan:** Gunakan HTTPS, batasi login ke IP lokal/korporat jika perlu. Rutin update patch `codeigniter4/framework` dan `codeigniter4/shield`. Jangan pakai paket tidak terverifikasi.
-
-### Backup & Restore
-Gunakan solusi backup DB (`mysqldump` atau `pg_dump` via cron) setiap malam. Pertimbangkan backup berkas `writable/` secara berkala bila ada lampiran/arsip PDF. Uji rutin restore di lingkungan staging.
-
----
-
-## Referensi
-- **CodeIgniter 4** (`codeigniter4/framework`, seri `4.7.x`) – dokumentasi resmi, *soft deletes* pada `Model`, dan *database transactions*.
-- **CodeIgniter Shield** (`codeigniter4/shield`) – autentikasi, *groups/roles*, *permissions*, dan tabel bawaan Shield.
-- **Dompdf** (`dompdf/dompdf`) – generasi PDF nota/invoice dan PO.
-- **PhpSpreadsheet** (`phpoffice/phpspreadsheet`) – ekspor/impor Excel & CSV.
-- **Tatter Audits** (`tatter/audits`) & *custom `activity_logs`* – evaluasi kompatibilitas CI4 4.7.x dan *audit trail* transaksi.
-- **PHPUnit** & **CodeIgniter Debug Toolbar** – pengujian dan *debugging*.
-- Studi kasus/manajemen bengkel (masalah pencatatan manual) & desain ERD bengkel (entitas pelanggan, kendaraan, mekanik, sparepart, work order, invoice, pembayaran).
-
-```
+5. Anti Over-Engineering & Arsitektur
+Modular Monolith (CI4): Terapkan struktur App/Models, App/Controllers, App/Services, App/Views. Buat kelas Service (bukan controller) untuk logika bisnis inti: WorkOrderService, InventoryService, InvoiceService, PaymentService. Controller hanya panggil service ini dan load view. Simpan skema DB dengan migrations di App/Database/Migrations agar konsisten tim.
+Transaksi DB & Idempotensi: Bungkus operasi multi-step (stok keluar + update WO status + buat invoice) dalam DB transaction ($db->transBegin() … transCommit()). Gunakan lock/baris kondisi (SELECT … FOR UPDATE atau cek versi jikalau supported) saat mengurangi stok untuk mencegah race. Pastikan jika request HTTP dobel, tidak menggandakan invoice atau stok (-ganda). Kunci alternatif sederhana: cek status invoice sebelum commit, serta simpan flag di tabel.
+Sederhana & Prioritas MVP: Hindari fitur di luar scope awal: Integrasi e-commerce (tokopedia/website), accounting lengkap (GL, Neraca), multi-cabang real-time sinkron (sync nanti). Notifikasi SMS/WA atau modul CRM loyalty dapat ditunda. Fokus antarmuka web sederhana.
+Keamanan: Gunakan HTTPS dan password hashing CI4 (Shield sudah), validasi input ketat untuk menghindari SQL injection/XSS. Batasi upload ukuran file.
+Backup dan Queue: Tidak perlu queue/job queue di tahap ini. Jadwalkan cron backup harian DB (e.g. mysqldump) dan folder writable/uploads.
+Dokumentasi & Testing: Dokumentasikan API/endpoint jika buat API (opsional). Buat basic acceptance criteria: transaksi WO → invoice berhasil tanpa error, stok sesuai laporan, role filter berjalan.
+6. Rencana Implementasi (4 Sprint × 2 Minggu CI4)
+Sprint 1 – Setup & Master Data:
+Setup CI4: buat project baru (CI4^4.7), konfigurasi baseURL, database. Pasang Composer: codeigniter4/shield. Jalankan spark shield:install (migrasi auth).
+Konfigurasi Auth: atur Auth.php config (nonaktifkan registrasi publik, definisikan grup owner dan cashier). Filterkan rute/menu. Buat user pertama (owner) via CLI php spark shield:user create.
+Migrasi & Model: buat migrations (spark make:migration) untuk tabel: customers, vehicles, parts, services, suppliers (lengkapi field, FK, timestamp, soft deletes). Jalankan migrate. Buat Model CI4 (CustomerModel, dsb.) set $useSoftDeletes = true.
+CRUD Views: Buat Controller & View (Blade-like PHP) untuk manajemen master: list, create/edit form, delete (soft). Owner bisa akses semua CRUD; Kasir hanya lihat (Asumsi).
+Sprint 2 – Inventory & Stok:
+Database: tabel inventory_transactions, kolom (id, part_id, type[IN/OUT/ADJ], qty, note, created_at).
+Logic Service: InventoryService dengan method stockIn(), stockOut(), adjustStock(), yang menggunakan DB transaction dan cek stok (barang larang negatif). Panggil service ini dari controller stok (contoh: terima barang baru, keluar barang).
+Antarmuka: Buat halaman Stok Masuk (bisa select supplier + pilih part + qty) dan Stok Keluar (dari WO). Tampilkan laporan stok: tabel stok saat ini (JOIN parts). Tambahkan fitur ekspor CSV/Excel via PhpSpreadsheet.
+Sprint 3 – Work Order & Invoice:
+Database: tabel work_orders, work_order_services (id, wo_id, service_id, qty, price), work_order_parts (id, wo_id, part_id, qty, price), plus tabel invoices dan invoice_items (mirip, item bisa jasa/part).
+Logic Service: WorkOrderService: membuat WO, mengupdate status. InvoiceService: ambil data WO, hitung total, simpan invoice_items. Saat finalize, panggil InventoryService->stockOut() untuk setiap part yang digunakan di WO (jika belum). Semua dalam 1 transaksi DB ($db->transStart/Complete).
+UI & Cetak: Halaman Buat/Edit WO: tambah baris jasa/sparepart dengan form dinamis (Alpine.js). WO dijadikan Pending sampai selesai. Halaman Buat Invoice dari WO: tampilkan ringkasan WO, tombol Finalize & Print. Menggunakan Dompdf untuk generate PDF nota (buat view HTML, lalu $dompdf->stream() ke browser).
+Sprint 4 – Pembayaran & Laporan:
+Database: tabel payments (invoice_id, amount, date). Update invoices.status.
+Pembayaran: Halaman entry pembayaran (input invoice ID, bayaran). Service PaymentService menambah record, ubah status invoice.
+Dashboard/Laporan: Buat halaman Dashboard owner: total penjualan hari ini (kasir/orang lain), stok menipis (threshold), histori terakhir (invoice terbaru). Laporan detail: Penjualan per periode, rekap stok (gunakan PhpSpreadsheet untuk export Excel).
+Audit Log: Integrasikan tatter/audits atau buat event log minimal: di akhir WorkOrderService, InventoryService, dan InvoiceService, simpan log ke tabel activity_logs (akuntabilitas). Misalnya catat “Invoice #123 bayar” dengan timestamp dan user. Ini membantu audit trail tanpa kompleks.
+Referensi (Update CI4 – Diverifikasi 3 Des 2026)
+CodeIgniter 4.7.x – PHP ^8.2, minimal ekstensi intl, mbstring.
+CodeIgniter Shield (codeigniter4/shield) – Auth & Role/Permission CI4; butuh PHP ^8.2. Group owner/cashier diatur di config.
+Dompdf (dompdf/dompdf) – PDF generator, butuh ekstensi PHP DOM, MBString, GD.
+PhpSpreadsheet (phpoffice/phpspreadsheet) – Export Excel/CSV; butuh PHP ^8.2.
+Tatter Audits (tatter/audits) – Log perubahan model (CI4). v1.1.3 (PHP ≥7.4).
+CodeIgniter Debug Toolbar & Logger – bawaan CI4 (aktif di dev mode). PHPUnit (CI4 skeleton) untuk testing.
+(Semua paket di atas dicek versi terakhir per 3 Des 2026. Tidak ada paket yang mengklaim dukungan CI4 selain yang disebut. Tidak ada penggunaan versi non-stabil atau rentang PHP spekulatif.)
