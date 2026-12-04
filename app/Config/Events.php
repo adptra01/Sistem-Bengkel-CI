@@ -55,3 +55,9 @@ Events::on('pre_system', static function (): void {
         }
     }
 });
+
+// Boot the Illuminate Eloquent ORM once the framework is booted so that
+// App\Models\Eloquent\* models can be used alongside the existing CI4 models.
+Events::on('pre_system', static function (): void {
+    \App\Libraries\Eloquent::boot();
+});

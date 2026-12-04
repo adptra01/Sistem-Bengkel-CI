@@ -19,6 +19,15 @@ use CodeIgniter\Config\BaseService;
  */
 class Services extends BaseService
 {
+    public static function blade(bool $getShared = true)
+    {
+        if ($getShared) {
+            return static::getSharedInstance('blade');
+        }
+
+        return new \App\Libraries\Blade();
+    }
+
     /*
      * public static function example($getShared = true)
      * {

@@ -7,6 +7,9 @@ use CodeIgniter\Router\RouteCollection;
  */
 $routes->get('/', 'Home::index');
 
+// Blade template engine demo
+$routes->get('blade', 'BladeController::index');
+
 service('auth')->routes($routes);
 
 $routes->group('', ['filter' => 'session'], static function ($routes) {
