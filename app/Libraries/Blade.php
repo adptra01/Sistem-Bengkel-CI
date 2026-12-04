@@ -2,81 +2,59 @@
 
 namespace App\Libraries;
 
-use Illuminate\Container\Container;
-use Illuminate\Contracts\Events\Dispatcher as EventsDispatcher;
-use Illuminate\Contracts\View\Factory as FactoryContract;
-use Illuminate\Contracts\View\ViewFinderInterface;
-use Illuminate\Events\Dispatcher;
-use Illuminate\Filesystem\Filesystem;
-use Illuminate\View\Compilers\BladeCompiler;
-use Illuminate\View\Engines\CompilerEngine;
-use Illuminate\View\Engines\EngineResolver;
-use Illuminate\View\Engines\PhpEngine;
-use Illuminate\View\Factory;
-use Illuminate\View\FileViewFinder;
+use eftec\bladeone\BladeOne;
 
 class Blade
 {
-    protected FactoryContract $factory;
+    protected BladeOne $blade;
 
     public function __construct(
         protected string $viewPath = '',
         protected string $cachePath = ''
     ) {
-        $viewPath  = $viewPath !== '' ? $viewPath : APPPATH . 'Views';
-        $cachePath = $cachePath !== '' ? $cachePath : WRITEPATH . 'cache/blade';
-
-        $filesystem = new Filesystem();
-
-        if (! is_dir($cachePath)) {
-            $filesystem->makeDirectory($cachePath, 0775, true, true);
-        }
-
-        $compiler = new BladeCompiler($filesystem, $cachePath);
+        $this->blade = BladeOne::getInstance(
+            $viewPath !== '' ? $viewPath : APPPATH . 'Views',
+            $cachePath !== '' ? $cachePath : WRITEPATH . 'cache/blade',
+            BladeOne::MODE_AUTO,
+            0
+        );
 
         // CI4 friendly Blade directives.
-        $compiler->directive('csrf', static fn (): string => '<?= csrf_field() ?>');
-        $compiler->directive('method', static fn ($method = 'POST'): string => "<?= method_field({$method}); ?>");
-
-        $resolver = new EngineResolver();
-        $resolver->register('blade', static fn (): CompilerEngine => new CompilerEngine($compiler, $filesystem));
-        $resolver->register('php', static fn (): PhpEngine => new PhpEngine($filesystem));
-
-        $finder = new FileViewFinder($filesystem, [$viewPath]);
-
-        $events = new Dispatcher(new Container);
-
-        $this->factory = new Factory($resolver, $finder, $events);
+        $this->blade->directive('csrf', static fn (?string $expression = null): string => '<?php echo csrf_field(); ?>');
+        $this->blade->directive('method', static fn (?string $expression = null): string => '<?php echo method_field(' . ($expression ?: 'POST') . '); ?>');
     }
 
     /**
-     * Render a Blade view. Template names may carry the ".blade" style suffix
-     * via the default finder extensions, e.g. "welcome" -> "welcome.blade.php".
+     * Render a Blade view. Template names use the ".blade" convention,
+     * e.g. "welcome" -> "welcome.blade.php" or "blade.welcome" ->
+     * "blade/welcome.blade.php".
      */
     public function render(string $view, array $data = []): string
     {
-        $viewInstance = $this->factory->make($view, $data);
-
-        return $viewInstance->render();
+        return $this->blade->run($view, $data);
     }
 
-    public function make($view, $data = []): \Illuminate\Contracts\View\View
+    public function make(string $view, array $data = []): string
     {
-        return $this->factory->make($view, $data);
+        return $this->blade->run($view, $data);
     }
 
-    public function exists($view): bool
+    public function exists(string $view): bool
     {
-        return $this->factory->exists($view);
+        try {
+            return $this->blade->getTemplateFile($view) !== '';
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
-    public function share($key, $value = null)
+    public function share(string|array $varname, mixed $value = null): BladeOne
     {
-        return $this->factory->share($key, $value);
+        return $this->blade->share($varname, $value);
     }
 
-    public function getFactory(): FactoryContract
+    public function getBlade(): BladeOne
     {
-        return $this->factory;
+        return $this->blade;
     }
 }

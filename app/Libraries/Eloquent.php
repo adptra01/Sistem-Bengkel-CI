@@ -3,6 +3,7 @@
 namespace App\Libraries;
 
 use Illuminate\Database\Capsule\Manager as Capsule;
+use Nabz\Models\DB as EloquentDB;
 
 class Eloquent
 {
@@ -14,11 +15,14 @@ class Eloquent
             return self::$capsule = self::createCapsule($connection);
         }
 
-        if (self::$capsule instanceof Capsule) {
+        if (self::$capsule instanceof EloquentDB) {
             return self::$capsule;
         }
 
-        return self::$capsule = self::createCapsule();
+        // Boot through the nabcellent/codeigniter4-eloquent package
+        // (Nabz\Models\DB), which wires the Illuminate Eloquent Capsule to the
+        // CI4 Database configuration (SQLite included).
+        return self::$capsule = new EloquentDB();
     }
 
     public static function createCapsule(?array $connection = null): Capsule

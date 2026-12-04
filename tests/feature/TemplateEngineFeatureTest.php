@@ -25,7 +25,7 @@ final class TemplateEngineFeatureTest extends CIUnitTestCase
         $result->assertSee('Blade Template Engine');
         $result->assertSee('Halo, Blade!');
         $result->assertSee('Halaman ini dirender lewat engine Blade.');
-        $result->assertSee('Kondisi Blade: aktif.');
+        $result->assertSee('Kondisi: aktif');
         $result->assertSee('Kereta');
     }
 

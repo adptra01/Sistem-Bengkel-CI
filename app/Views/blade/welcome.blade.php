@@ -18,7 +18,7 @@
         <p class="mt-2 text-sm text-muted-foreground">Halaman ini dirender lewat engine Blade.</p>
 
         @if (true)
-            <p class="text-sm font-medium text-emerald-600 dark:text-emerald-400">Kondisi Blade: aktif.</p>
+            <p class="text-sm font-medium text-emerald-600 dark:text-emerald-400">Kondisi: aktif</p>
         @endif
 
         @php

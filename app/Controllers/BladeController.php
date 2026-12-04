@@ -10,7 +10,7 @@ class BladeController extends BaseController
     {
         $response = service('response');
         $response->setBody(
-            (string) service('blade')->render('blade/welcome', [
+            (string) service('blade')->render('blade.welcome', [
                 'name' => 'Blade',
             ])
         );
