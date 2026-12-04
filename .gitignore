@@ -82,9 +82,11 @@ php_errors.log
 /phpunit
 
 #-------------------------
-# Composer
+# Composer / Node
 #-------------------------
 vendor/
+node_modules/
+npm-debug.log*
 
 #-------------------------
 # IDE / Development Files

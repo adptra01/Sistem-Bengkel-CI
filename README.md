@@ -28,6 +28,39 @@ to your `app` folder. The affected files can be copied or merged from
 Copy `env` to `.env` and tailor for your app, specifically the baseURL
 and any database settings.
 
+## Dashboard UI (Tailwind CSS v4 + shadcn-inspired tokens)
+
+The dashboard uses a compiled Tailwind CSS v4 stylesheet. The source lives in
+`resources/css/app.css`; the production file is `public/css/app.css`.
+
+```bash
+npm install
+npm run build     # minified build (commit public/css/app.css)
+npm run dev       # watch mode while editing views
+```
+
+Design tokens follow the shadcn/ui Tailwind v4 pattern: semantic CSS variables
+(`--background`, `--card`, `--primary`, `--border`, ...) are declared for light
+and dark themes, then exposed with `@theme inline` so utilities such as
+`bg-card`, `text-muted-foreground`, and `border-border` switch automatically.
+The theme toggle stores the choice in `localStorage` (`bengkel-theme`) and falls
+back to the operating system preference on first visit.
+
+Reusable view components live in `app/Views/components/ui/` and are rendered
+with the `ui()` helper (`app/Helpers/ui_helper.php`), for example:
+
+```php
+<?= ui('button', ['href' => '/work-orders/new', 'label' => 'Work Order Baru', 'icon' => 'plus']) ?>
+<?= ui('badge', ['label' => 'Selesai', 'variant' => 'success']) ?>
+```
+
+The layout (`app/Views/layouts/main.php`) provides the collapsible sidebar,
+sticky header, light/dark toggle, keyboard command palette (`Ctrl/Cmd + K`),
+avatar menu, and accessible flash messages. Navigation remains normal
+server-rendered CodeIgniter links; the dashboard additionally refreshes its KPI
+cards with `fetch()` and handles loading, empty, and error states without a
+full-page reload.
+
 ## Important Change with index.php
 
 `index.php` is no longer in the root of the project! It has been moved inside the *public* folder,

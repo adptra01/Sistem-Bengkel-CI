@@ -1,0 +1,14 @@
+{
+  "name": "sistem-bengkel-ci",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Tailwind CSS v4 build for the Sistem Bengkel CodeIgniter dashboard.",
+  "scripts": {
+    "dev": "tailwindcss -i ./resources/css/app.css -o ./public/css/app.css --watch",
+    "build": "tailwindcss -i ./resources/css/app.css -o ./public/css/app.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}
