@@ -66,7 +66,9 @@
   foreach (array_merge($nav, $nav2) as $item) {
       $commands[] = ['label' => $item['label'], 'href' => $item['href'], 'icon' => $item['icon'], 'group' => 'Navigasi', 'keywords' => $item['keywords']];
   }
-  $commands[] = ['label' => 'Work Order Baru', 'href' => '/work-orders/new', 'icon' => 'plus', 'group' => 'Aksi Cepat', 'keywords' => 'buat baru wo'];
+  if ($currentPath !== '/work-orders/new') {
+      $commands[] = ['label' => 'Work Order Baru', 'href' => '/work-orders/new', 'icon' => 'plus', 'group' => 'Aksi Cepat', 'keywords' => 'buat baru wo'];
+  }
   $commands[] = ['label' => 'Cek Cepat (walk-in)', 'href' => '/work-orders/new?quick=1', 'icon' => 'sparkles', 'group' => 'Aksi Cepat', 'keywords' => 'cepat walk in langsung invoice'];
   $commands[] = ['label' => 'Stok Masuk', 'href' => '/inventory/in', 'icon' => 'box', 'group' => 'Aksi Cepat', 'keywords' => 'restock barang masuk'];
   $commands[] = ['label' => 'Buat Invoice', 'href' => '/invoices/new', 'icon' => 'invoice', 'group' => 'Aksi Cepat', 'keywords' => 'invoice baru tagihan'];
@@ -203,11 +205,19 @@
 
         <div class="mx-0.5 hidden h-6 w-px bg-border sm:block"></div>
 
-        <a href="/work-orders/new" class="btn btn-primary btn-sm sm:h-10 sm:px-4">
-          <?= ui('icon', ['name' => 'plus', 'class' => 'size-4']) ?>
-          <span class="hidden sm:inline">Work Order Baru</span>
-          <span class="sm:hidden">WO Baru</span>
-        </a>
+        <?php if ($currentPath === '/work-orders/new'): ?>
+          <a href="/work-orders" class="btn btn-outline btn-sm sm:h-10 sm:px-4">
+            <?= ui('icon', ['name' => 'arrow-left', 'class' => 'size-4']) ?>
+            <span class="hidden sm:inline">Daftar Work Order</span>
+            <span class="sm:hidden">Daftar WO</span>
+          </a>
+        <?php else: ?>
+          <a href="/work-orders/new" class="btn btn-primary btn-sm sm:h-10 sm:px-4">
+            <?= ui('icon', ['name' => 'plus', 'class' => 'size-4']) ?>
+            <span class="hidden sm:inline">Work Order Baru</span>
+            <span class="sm:hidden">WO Baru</span>
+          </a>
+        <?php endif; ?>
 
         <!-- User menu -->
         <div class="relative" @click.outside="userMenuOpen = false">

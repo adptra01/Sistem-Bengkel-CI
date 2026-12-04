@@ -138,7 +138,9 @@
             <h2 class="font-semibold text-slate-900">Katalog</h2>
             <p class="text-sm text-slate-500 mt-0.5">Klik item untuk menambah ke keranjang.</p>
           </div>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-medium" x-text="cartCount() + ' item'"></span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-medium"
+                x-text="catalogCount() + ' item'"
+                :title="tab === 'service' ? 'Jumlah jasa yang tampil' : 'Jumlah sparepart yang tampil'"></span>
         </div>
         <div class="p-4 border-b border-slate-100 space-y-3">
           <div class="flex items-center gap-1 p-1 rounded-lg bg-slate-100 w-fit">
@@ -196,9 +198,13 @@
         <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
           <div>
             <h2 class="font-semibold text-slate-900">Keranjang</h2>
-            <p class="text-sm text-slate-500 mt-0.5" x-text="cartCount() + ' item dipilih'"></p>
+            <p class="text-sm text-slate-500 mt-0.5">
+              <span x-text="formatQty(totalQty()) + ' item dipilih'"></span>
+              <span class="text-slate-400" x-show="cartLines() > 0"
+                    x-text="'· ' + cartLines() + ' baris'"></span>
+            </p>
           </div>
-          <button type="button" @click="clearCart()" x-show="cartCount() > 0" class="text-xs font-medium text-slate-500 hover:text-rose-600">Kosongkan</button>
+          <button type="button" @click="clearCart()" x-show="cartLines() > 0" class="text-xs font-medium text-slate-500 hover:text-rose-600">Kosongkan</button>
         </div>
 
         <div class="max-h-[24rem] overflow-y-auto divide-y divide-slate-100">
@@ -255,7 +261,7 @@
             </div>
           </template>
 
-          <div x-show="cartCount()===0" class="px-5 py-12 text-center">
+          <div x-show="cartLines()===0" class="px-5 py-12 text-center">
             <div class="mx-auto w-10 h-10 rounded-full bg-slate-100 text-slate-400 grid place-items-center mb-3">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
             </div>
@@ -384,9 +390,30 @@ function woForm() {
     sumServices() { return this.services.reduce((total, row) => total + (Number(row.qty) || 0) * (Number(row.price) || 0), 0); },
     sumParts() { return this.parts.reduce((total, row) => total + (Number(row.qty) || 0) * (Number(row.price) || 0), 0); },
     total() { return this.sumServices() + this.sumParts(); },
-    cartCount() { return this.services.length + this.parts.length; },
+
+    // Number of cart rows (distinct services/parts).
+    cartLines() { return this.services.length + this.parts.length; },
+
+    // Total quantity of all units in the cart, matching the qty badges in the catalog.
+    totalQty() {
+      return [...this.services, ...this.parts].reduce(
+        (sum, row) => sum + (Number(row.qty) || 0),
+        0
+      );
+    },
+
+    // Number of items visible in the active catalog tab.
+    catalogCount() {
+      return this.tab === 'service' ? this.filteredServices().length : this.filteredParts().length;
+    },
+
     clearCart() { this.services = []; this.parts = []; },
     stockWarning(row) { return Number(row.qty) > Number(row.stock); },
+
+    formatQty(value) {
+      const num = Number(value) || 0;
+      return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(num);
+    },
 
     fmt(value) {
       return 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(Number(value) || 0));
