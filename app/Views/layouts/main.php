@@ -47,7 +47,7 @@
   $nav = [
       ['href' => '/dashboard', 'label' => 'Dashboard', 'icon' => 'dashboard', 'keywords' => 'home ringkasan statistik'],
       ['href' => '/work-orders', 'label' => 'Work Order', 'icon' => 'work-order', 'keywords' => 'wo servis order'],
-      ['href' => '/invoices', 'label' => 'Kasir / Invoice', 'icon' => 'invoice', 'keywords' => 'tagihan pembayaran kasir'],
+      ['href' => '/invoices', 'label' => 'Invoice & Pembayaran', 'icon' => 'invoice', 'keywords' => 'tagihan pembayaran kasir'],
       ['href' => '/customers', 'label' => 'Pelanggan & Kendaraan', 'icon' => 'customers', 'keywords' => 'customer kendaraan plat'],
       ['href' => '/inventory', 'label' => 'Inventory Sparepart', 'icon' => 'inventory', 'keywords' => 'stok part gudang'],
       ['href' => '/services', 'label' => 'Katalog Jasa', 'icon' => 'services', 'keywords' => 'jasa servis harga'],
@@ -70,7 +70,6 @@
       $commands[] = ['label' => 'Work Order Baru', 'href' => '/work-orders/new', 'icon' => 'plus', 'group' => 'Aksi Cepat', 'keywords' => 'buat baru wo'];
   }
   $commands[] = ['label' => 'Stok Masuk', 'href' => '/inventory/in', 'icon' => 'box', 'group' => 'Aksi Cepat', 'keywords' => 'restock barang masuk'];
-  $commands[] = ['label' => 'Buat Invoice', 'href' => '/invoices/new', 'icon' => 'invoice', 'group' => 'Aksi Cepat', 'keywords' => 'invoice baru tagihan'];
   if ($isOwner) {
       $commands[] = ['label' => 'Lihat Laporan', 'href' => '/reports', 'icon' => 'reports', 'group' => 'Aksi Cepat', 'keywords' => 'omzet pendapatan'];
   }

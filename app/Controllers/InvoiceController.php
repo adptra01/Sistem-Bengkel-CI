@@ -13,13 +13,6 @@ class InvoiceController extends BaseController
         return view('invoices/index', ['title'=>'Invoice','rows'=>$rows]);
     }
 
-    public function new()
-    {
-        $db = \Config\Database::connect();
-        $wos = $db->table('work_orders wo')->select("wo.id, wo.wo_number, COALESCE(NULLIF(wo.customer_name,''), c.name) as customer_display_name")->join('customers c','c.id=wo.customer_id','left')->where('wo.status','completed')->orderBy('wo.id','DESC')->get()->getResult();
-        return view('invoices/new', ['title'=>'Buat Invoice','workOrders'=>$wos]);
-    }
-
     public function create()
     {
         $woId = (int)$this->request->getPost('work_order_id');

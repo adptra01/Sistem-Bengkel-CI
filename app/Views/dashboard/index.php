@@ -96,7 +96,7 @@
     <?php
       $quickActions = [
           ['href' => '/inventory/in', 'label' => 'Stok Masuk', 'desc' => 'Catat sparepart', 'icon' => 'box'],
-          ['href' => '/invoices/new', 'label' => 'Buat Invoice', 'desc' => 'Dari WO selesai', 'icon' => 'invoice'],
+          ['href' => '/inventory', 'label' => 'Stok Sparepart', 'desc' => 'Cek ketersediaan', 'icon' => 'inventory'],
           ['href' => '/customers', 'label' => 'Pelanggan', 'desc' => 'Data & kendaraan', 'icon' => 'customers'],
           ['href' => '/services', 'label' => 'Katalog Jasa', 'desc' => 'Harga servis', 'icon' => 'services'],
       ];

@@ -71,7 +71,6 @@ $routes->group('', ['filter' => 'session'], static function ($routes) {
 
     // Invoices & Payments
     $routes->get('invoices', 'InvoiceController::index');
-    $routes->get('invoices/new', 'InvoiceController::new');
     $routes->post('invoices', 'InvoiceController::create');
     $routes->get('invoices/(:num)', 'InvoiceController::show/$1');
     $routes->get('invoices/(:num)/print', 'InvoiceController::print/$1');
