@@ -41,12 +41,6 @@
         <span :class="refreshing ? 'animate-spin' : ''"><?= ui('icon', ['name' => 'refresh', 'class' => 'size-4']) ?></span>
         <span x-text="refreshing ? 'Memuat...' : 'Perbarui'"></span>
       </button>
-      <?= ui('button', [
-          'href' => '/work-orders/new',
-          'label' => 'Work Order Baru',
-          'icon' => 'plus',
-          'size' => 'sm',
-      ]) ?>
     </div>
   </div>
 
@@ -101,10 +95,10 @@
   <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
     <?php
       $quickActions = [
-          ['href' => '/work-orders/new', 'label' => 'Work Order Baru', 'desc' => 'Servis reguler', 'icon' => 'plus'],
-          ['href' => '/work-orders/new?quick=1', 'label' => 'Cek Cepat', 'desc' => 'Walk-in langsung invoice', 'icon' => 'sparkles'],
           ['href' => '/inventory/in', 'label' => 'Stok Masuk', 'desc' => 'Catat sparepart', 'icon' => 'box'],
           ['href' => '/invoices/new', 'label' => 'Buat Invoice', 'desc' => 'Dari WO selesai', 'icon' => 'invoice'],
+          ['href' => '/customers', 'label' => 'Pelanggan', 'desc' => 'Data & kendaraan', 'icon' => 'customers'],
+          ['href' => '/services', 'label' => 'Katalog Jasa', 'desc' => 'Harga servis', 'icon' => 'services'],
       ];
     ?>
     <?php foreach ($quickActions as $action): ?>
@@ -195,8 +189,6 @@
               'icon' => 'work-order',
               'title' => 'Tidak ada work order aktif',
               'description' => 'Work order baru akan muncul di sini setelah dibuat.',
-              'actionHref' => '/work-orders/new',
-              'actionLabel' => 'Buat Work Order',
           ]) ?>
         <?php endif; ?>
       </div>

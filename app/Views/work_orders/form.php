@@ -224,7 +224,7 @@
               <div class="mt-2 flex items-center justify-between gap-2">
                 <div class="inline-flex items-center rounded-md border border-slate-200">
                   <button type="button" @click="decService(i)" class="w-8 h-8 grid place-items-center text-slate-500 hover:bg-slate-50 rounded-l-md" aria-label="Kurangi qty">−</button>
-                  <input type="number" min="0.01" step="1" x-model.number="item.qty" :name="`services[${i}][qty]`" class="w-14 h-8 border-x border-slate-200 text-center text-sm tabular-nums focus:outline-none">
+                  <input type="number" min="0.01" step="0.01" x-model.number="item.qty" :name="`services[${i}][qty]`" class="w-14 h-8 border-x border-slate-200 text-center text-sm tabular-nums focus:outline-none">
                   <button type="button" @click="incService(i)" class="w-8 h-8 grid place-items-center text-slate-500 hover:bg-slate-50 rounded-r-md" aria-label="Tambah qty">+</button>
                 </div>
                 <div class="font-semibold text-slate-900 tabular-nums" x-text="fmt((Number(item.qty)||0) * (Number(item.price)||0))"></div>
