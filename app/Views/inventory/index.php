@@ -93,10 +93,10 @@
               <?php endif; ?>
             </td>
             <td class="px-5 py-3">
-              <div class="flex items-center justify-end gap-3 whitespace-nowrap">
-                <a href="/inventory/history?part_id=<?= $part->id ?>" class="text-sm font-medium text-slate-600 hover:text-blue-600">Mutasi</a>
-                <a href="/parts/<?= $part->id ?>/edit" class="text-sm font-medium text-slate-600 hover:text-slate-900">Edit</a>
-                <a href="/inventory/in?part_id=<?= $part->id ?>" class="text-sm font-medium text-slate-900 hover:text-blue-600">Restock</a>
+              <div class="table-actions">
+                <a href="/inventory/history?part_id=<?= $part->id ?>" class="table-action">Mutasi</a>
+                <a href="/parts/<?= $part->id ?>/edit" class="table-action">Edit</a>
+                <a href="/inventory/in?part_id=<?= $part->id ?>" class="table-action">Restock</a>
               </div>
             </td>
           </tr>

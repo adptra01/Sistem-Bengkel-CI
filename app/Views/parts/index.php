@@ -43,11 +43,11 @@
             <td class="px-4 py-3 text-right tabular-nums text-slate-500"><?= esc((string)$part->min_stock) ?></td>
             <?php if (! empty($isOwner)): ?>
             <td class="px-5 py-3">
-              <div class="flex items-center justify-end gap-3">
-                <a href="/parts/<?= esc($part->id) ?>/edit" class="text-sm font-medium text-slate-700 hover:text-blue-600">Edit</a>
+              <div class="table-actions">
+                <a href="/parts/<?= esc($part->id) ?>/edit" class="table-action">Edit</a>
                 <form method="post" action="/parts/<?= esc($part->id) ?>/delete" onsubmit="return confirm('Hapus sparepart ini?');">
                   <?= csrf_field() ?>
-                  <button type="submit" class="text-sm font-medium text-rose-600 hover:text-rose-700">Hapus</button>
+                  <button type="submit" class="table-action table-action-danger">Hapus</button>
                 </form>
               </div>
             </td>

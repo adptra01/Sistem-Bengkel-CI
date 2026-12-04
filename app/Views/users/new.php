@@ -1,36 +1,56 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('content') ?>
-<div class="max-w-xl mx-auto">
-  <div class="flex items-center gap-3 mb-6">
-    <a aria-label="Kembali" href="/users" class="p-2 rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></a>
-    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Tambah User</h1>
+<div class="mx-auto max-w-2xl space-y-6">
+  <div class="flex items-center gap-3">
+    <a href="/users" class="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent">
+      <?= ui('icon', ['name' => 'arrow-left', 'class' => 'size-4']) ?>
+      Kembali
+    </a>
+    <div>
+      <h1 class="text-xl font-bold tracking-tight text-foreground">Tambah User</h1>
+      <p class="text-sm text-muted-foreground">Buat akun owner atau kasir baru.</p>
+    </div>
   </div>
-  <form method="post" action="/users" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
+
+  <form method="post" action="/users" class="card p-6">
     <?= csrf_field() ?>
-    <div>
-      <label class="block text-sm font-medium text-slate-700 mb-1.5" for="username">Username</label>
-      <input id="username" name="username" type="text" required value="<?= esc(old('username') ?? '') ?>" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
+
+    <div class="space-y-5">
+      <div>
+        <label class="label" for="username">Username</label>
+        <input id="username" name="username" type="text" required minlength="3" maxlength="30"
+               value="<?= esc(old('username') ?? '') ?>" class="input" autocomplete="off">
+        <p class="hint">3–30 karakter, tanpa spasi.</p>
+      </div>
+
+      <div>
+        <label class="label" for="email">Email</label>
+        <input id="email" name="email" type="email" required maxlength="254"
+               value="<?= esc(old('email') ?? '') ?>" class="input" autocomplete="off">
+      </div>
+
+      <div>
+        <label class="label" for="password">Password</label>
+        <input id="password" name="password" type="password" required minlength="8" class="input" autocomplete="new-password">
+        <p class="hint">Minimal 8 karakter.</p>
+      </div>
+
+      <div>
+        <label class="label" for="group">Role</label>
+        <select id="group" name="group" required class="input">
+          <option value="">Pilih role</option>
+          <option value="owner" <?= old('group') === 'owner' ? 'selected' : '' ?>>Owner</option>
+          <option value="cashier" <?= old('group') === 'cashier' ? 'selected' : '' ?>>Kasir</option>
+        </select>
+      </div>
     </div>
-    <div>
-      <label class="block text-sm font-medium text-slate-700 mb-1.5" for="email">Email</label>
-      <input id="email" name="email" type="email" required value="<?= esc(old('email') ?? '') ?>" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
-    </div>
-    <div>
-      <label class="block text-sm font-medium text-slate-700 mb-1.5" for="password">Password</label>
-      <input id="password" name="password" type="password" required minlength="8" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
-      <p class="text-xs text-slate-500 mt-1">Minimal 8 karakter.</p>
-    </div>
-    <div>
-      <label class="block text-sm font-medium text-slate-700 mb-1.5" for="group">Group</label>
-      <select id="group" name="group" required class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-500">
-        <option value="">Pilih group</option>
-        <option value="owner" <?= old('group') === 'owner' ? 'selected' : '' ?>>Owner</option>
-        <option value="cashier" <?= old('group') === 'cashier' ? 'selected' : '' ?>>Kasir</option>
-      </select>
-    </div>
-    <div class="flex gap-2 pt-2">
-      <button type="submit" class="px-4 py-2.5 rounded-md bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">Simpan</button>
-      <a href="/users" class="px-4 py-2.5 rounded-md border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</a>
+
+    <div class="mt-6 flex flex-wrap items-center gap-2 border-t border-border pt-5">
+      <button type="submit" class="btn btn-primary">
+        <?= ui('icon', ['name' => 'check', 'class' => 'size-4']) ?>
+        Simpan User
+      </button>
+      <a href="/users" class="btn btn-outline">Batal</a>
     </div>
   </form>
 </div>

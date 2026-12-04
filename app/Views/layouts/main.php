@@ -227,6 +227,10 @@
               <span class="badge badge-info mt-2"><?= esc($roleLabel) ?></span>
             </div>
             <div class="p-1.5">
+              <a href="/profile" class="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm hover:bg-accent">
+                <?= ui('icon', ['name' => 'user', 'class' => 'size-4 text-muted-foreground']) ?>
+                Profil Saya
+              </a>
               <?php if ($isOwner): ?>
                 <a href="/users" class="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm hover:bg-accent">
                   <?= ui('icon', ['name' => 'users', 'class' => 'size-4 text-muted-foreground']) ?>

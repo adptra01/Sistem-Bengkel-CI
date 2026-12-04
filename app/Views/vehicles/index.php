@@ -27,12 +27,12 @@
           <td class="py-2 pr-2"><?= esc($vehicle->brand ?? '-') ?></td>
           <td class="py-2 pr-2"><?= esc($vehicle->model ?? '-') ?></td>
           <td class="py-2">
-            <div class="flex gap-2">
-              <a href="/vehicles/<?= esc($vehicle->id) ?>/edit" class="text-blue-600 hover:underline">Edit</a>
+            <div class="table-actions">
+              <a href="/vehicles/<?= esc($vehicle->id) ?>/edit" class="table-action">Edit</a>
               <?php if (! empty($isOwner)): ?>
               <form method="post" action="/vehicles/<?= esc($vehicle->id) ?>/delete" onsubmit="return confirm('Hapus kendaraan ini?');">
                 <?= csrf_field() ?>
-                <button type="submit" class="text-red-600 hover:underline">Hapus</button>
+                <button type="submit" class="table-action table-action-danger">Hapus</button>
               </form>
               <?php endif; ?>
             </div>

@@ -55,7 +55,7 @@
             <td class="px-4 py-3 text-slate-700"><?= esc($r->customer_display_name ?: 'Pelanggan Umum') ?></td>
             <td class="px-4 py-3"><span class="font-medium text-slate-800"><?= esc($r->vehicle_display_plate ?: 'Tanpa kendaraan') ?></span></td>
             <td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border <?= $st['class'] ?>"><?= esc($st['label']) ?></span></td>
-            <td class="px-5 py-3 text-right"><a href="/work-orders/<?= $r->id ?>" class="text-sm font-medium text-slate-700 hover:text-blue-600">Detail</a></td>
+            <td class="px-5 py-3 text-right"><a href="/work-orders/<?= $r->id ?>" class="table-action">Detail</a></td>
           </tr>
           <?php endforeach; ?>
           <?php if (empty($rows)): ?><tr><td colspan="6" class="px-5 py-12 text-center text-slate-500">Belum ada work order.</td></tr><?php endif; ?>

@@ -78,6 +78,10 @@ $routes->group('', ['filter' => 'session'], static function ($routes) {
 
     $routes->get('payments', 'PaymentController::index');
 
+    // Profil akun sendiri
+    $routes->get('profile', 'ProfileController::edit');
+    $routes->post('profile', 'ProfileController::update');
+
     // Owner
     $routes->group('', ['filter' => 'group:owner'], static function ($routes) {
         $routes->get('reports', 'ReportController::index');
@@ -85,6 +89,9 @@ $routes->group('', ['filter' => 'session'], static function ($routes) {
         $routes->get('users', 'UserController::index');
         $routes->get('users/new', 'UserController::new');
         $routes->post('users', 'UserController::create');
+        $routes->get('users/(:num)/edit', 'UserController::edit/$1');
+        $routes->post('users/(:num)/update', 'UserController::update/$1');
+        $routes->post('users/(:num)/delete', 'UserController::delete/$1');
         $routes->get('activity-logs', 'ActivityLogController::index');
     });
 });

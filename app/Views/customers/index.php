@@ -45,13 +45,13 @@
             <td class="px-4 py-3 text-slate-600"><?= esc($customer->phone ?? '-') ?></td>
             <td class="px-4 py-3 text-slate-500"><?= esc(date('d M Y', strtotime($customer->created_at ?? 'now'))) ?></td>
             <td class="px-5 py-3">
-              <div class="flex items-center justify-end gap-2">
-                <a href="/customers/<?= esc($customer->id) ?>" class="text-sm font-medium text-slate-700 hover:text-blue-600">Detail</a>
-                <a href="/customers/<?= esc($customer->id) ?>/edit" class="text-sm font-medium text-slate-500 hover:text-slate-900">Edit</a>
+              <div class="table-actions">
+                <a href="/customers/<?= esc($customer->id) ?>" class="table-action">Detail</a>
+                <a href="/customers/<?= esc($customer->id) ?>/edit" class="table-action">Edit</a>
                 <?php if (! empty($isOwner)): ?>
                 <form method="post" action="/customers/<?= esc($customer->id) ?>/delete" onsubmit="return confirm('Hapus pelanggan ini?');">
                   <?= csrf_field() ?>
-                  <button type="submit" class="text-sm font-medium text-rose-600 hover:text-rose-700">Hapus</button>
+                  <button type="submit" class="table-action table-action-danger">Hapus</button>
                 </form>
                 <?php endif; ?>
               </div>

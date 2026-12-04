@@ -39,11 +39,11 @@
             <td class="px-4 py-3 text-right tabular-nums"><?= $fmt($service->price) ?></td>
             <?php if (! empty($isOwner)): ?>
             <td class="px-5 py-3">
-              <div class="flex items-center justify-end gap-3">
-                <a href="/services/<?= esc($service->id) ?>/edit" class="text-sm font-medium text-slate-700 hover:text-blue-600">Edit</a>
+              <div class="table-actions">
+                <a href="/services/<?= esc($service->id) ?>/edit" class="table-action">Edit</a>
                 <form method="post" action="/services/<?= esc($service->id) ?>/delete" onsubmit="return confirm('Hapus jasa ini?');">
                   <?= csrf_field() ?>
-                  <button type="submit" class="text-sm font-medium text-rose-600 hover:text-rose-700">Hapus</button>
+                  <button type="submit" class="table-action table-action-danger">Hapus</button>
                 </form>
               </div>
             </td>

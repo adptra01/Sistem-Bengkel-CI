@@ -173,7 +173,7 @@
                   <?= ui('badge', ['label' => $st['label'], 'variant' => $st['variant'], 'dot' => true]) ?>
                 </td>
                 <td class="px-5 py-3 text-right">
-                  <a href="/work-orders/<?= esc($wo->id) ?>" class="font-medium text-primary hover:underline">Detail</a>
+                  <a href="/work-orders/<?= esc($wo->id) ?>" class="table-action">Detail</a>
                 </td>
               </tr>
             <?php endforeach; ?>

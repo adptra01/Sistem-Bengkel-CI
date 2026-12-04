@@ -300,6 +300,33 @@
   .sidebar-link-active:hover { background-color: var(--sidebar-primary); color: var(--sidebar-primary-foreground); }
   .sidebar-label { @apply px-3 pt-5 pb-2 text-[11px] font-semibold uppercase tracking-wider; color: var(--muted-foreground); }
 
+  /* --------------------------------------------------------- Table actions */
+  .table-actions {
+    @apply flex flex-wrap items-center justify-end gap-1.5;
+  }
+  .table-action {
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors;
+    border-color: var(--border);
+    background-color: var(--card);
+    color: var(--foreground);
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.03);
+  }
+  .table-action:hover {
+    background-color: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .table-action-danger {
+    border-color: color-mix(in oklab, var(--destructive) 28%, transparent);
+    color: color-mix(in oklab, var(--destructive) 82%, black);
+  }
+  .table-action-danger:hover {
+    background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+    color: var(--destructive);
+  }
+  .dark .table-action-danger {
+    color: color-mix(in oklab, var(--destructive) 82%, white);
+  }
+
   /* --------------------------------------------------------------- Utility */
   .kbd {
     @apply inline-flex h-5 items-center rounded border px-1.5 font-mono text-[10px] font-medium;

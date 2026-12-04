@@ -39,7 +39,7 @@
             <td class="px-4 py-3 text-right font-medium tabular-nums"><?= $fmt($r->total) ?></td>
             <td class="px-4 py-3 text-right tabular-nums text-slate-600"><?= $fmt($r->paid_amount) ?></td>
             <td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border <?= $st['class'] ?>"><?= esc($st['label']) ?></span></td>
-            <td class="px-5 py-3 text-right"><a href="/invoices/<?= $r->id ?>" class="text-sm font-medium text-slate-700 hover:text-blue-600">Detail</a></td>
+            <td class="px-5 py-3 text-right"><a href="/invoices/<?= $r->id ?>" class="table-action">Detail</a></td>
           </tr>
           <?php endforeach; ?>
           <?php if (empty($rows)): ?><tr><td colspan="7" class="px-5 py-12 text-center text-slate-500">Belum ada invoice.</td></tr><?php endif; ?>
