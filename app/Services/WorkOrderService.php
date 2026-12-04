@@ -23,10 +23,13 @@ class WorkOrderService
         $db->transBegin();
         try {
             $woNumber = $this->docs->nextNumber('WO', $db, $data['work_date'] ?? date('Y-m-d'));
+            [$customerId, $vehicleId, $customerName, $vehiclePlate] = $this->resolveParties($db, $data);
             $db->table('work_orders')->insert([
                 'wo_number' => $woNumber,
-                'customer_id' => (int)$data['customer_id'],
-                'vehicle_id' => (int)$data['vehicle_id'],
+                'customer_id' => $customerId,
+                'vehicle_id' => $vehicleId,
+                'customer_name' => $customerName,
+                'vehicle_plate' => $vehiclePlate,
                 'status' => 'draft',
                 'notes' => $data['notes'] ?? null,
                 'work_date' => $data['work_date'] ?? date('Y-m-d'),
@@ -56,9 +59,12 @@ class WorkOrderService
             if (in_array($wo->status, ['completed', 'invoiced', 'cancelled'], true)) {
                 throw new RuntimeException('WO dengan status ' . $wo->status . ' tidak dapat diubah.');
             }
+            [$customerId, $vehicleId, $customerName, $vehiclePlate] = $this->resolveParties($db, $data);
             $db->table('work_orders')->where('id', $woId)->update([
-                'customer_id' => (int)$data['customer_id'],
-                'vehicle_id' => (int)$data['vehicle_id'],
+                'customer_id' => $customerId,
+                'vehicle_id' => $vehicleId,
+                'customer_name' => $customerName,
+                'vehicle_plate' => $vehiclePlate,
                 'notes' => $data['notes'] ?? null,
                 'work_date' => $data['work_date'] ?? $wo->work_date,
                 'updated_by' => $userId,
@@ -106,6 +112,37 @@ class WorkOrderService
             if ($db->transDepth > 0) $db->transRollback();
             throw $e;
         }
+    }
+
+    /**
+     * Alur cepat: selesaikan WO (draft/pending -> completed) lalu buat invoice
+     * dalam satu aksi. Stok sisa dikeluarkan oleh InvoiceService.
+     */
+    public function completeAndInvoice(int $woId, int $userId, ?string $requestToken = null): int
+    {
+        $db = Database::connect();
+        $wo = $this->getWorkOrderOrFail($db, $woId);
+
+        if ($wo->status === 'invoiced') {
+            $inv = $db->table('invoices')->where('work_order_id', $woId)->get()->getRow();
+            if ($inv) {
+                return (int)$inv->id;
+            }
+            throw new RuntimeException('WO sudah invoiced tetapi invoice tidak ditemukan.');
+        }
+        if ($wo->status === 'cancelled') {
+            throw new RuntimeException('WO yang dibatalkan tidak dapat difakturkan.');
+        }
+        if ($wo->status === 'draft') {
+            $this->updateStatus($woId, 'pending', $userId);
+            $this->updateStatus($woId, 'completed', $userId);
+        } elseif ($wo->status === 'pending') {
+            $this->updateStatus($woId, 'completed', $userId);
+        } elseif ($wo->status !== 'completed') {
+            throw new RuntimeException('Status WO tidak mendukung penyelesaian.');
+        }
+
+        return (new InvoiceService())->createFromWorkOrder($woId, $userId, $requestToken);
     }
 
     public function issuePart(int $workOrderPartId, int $qty, int $userId): void
@@ -193,5 +230,70 @@ class WorkOrderService
         $wo = $db->table('work_orders')->where('id', $woId)->get()->getRow();
         if (! $wo) throw new RuntimeException('Work order tidak ditemukan.');
         return $wo;
+    }
+
+    protected function nullableId($value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $id = (int)$value;
+        return $id > 0 ? $id : null;
+    }
+
+    /**
+     * Walk-in diperbolehkan: customer/vehicle boleh null dan nama/plat boleh
+     * diketik bebas. Jika nama/plat cocok dengan master, otomatis ditautkan.
+     *
+     * @return array{0: ?int, 1: ?int, 2: ?string, 3: ?string}
+     */
+    protected function resolveParties($db, array $data): array
+    {
+        $customerId = $this->nullableId($data['customer_id'] ?? null);
+        $vehicleId = $this->nullableId($data['vehicle_id'] ?? null);
+        $customerName = trim((string)($data['customer_name'] ?? ''));
+        $vehiclePlate = trim((string)($data['vehicle_plate'] ?? ''));
+
+        if ($vehicleId !== null) {
+            $vehicle = $db->table('vehicles')->where('id', $vehicleId)->get()->getRow();
+            if (! $vehicle) {
+                throw new RuntimeException('Kendaraan tidak ditemukan.');
+            }
+            $customerId = (int)$vehicle->customer_id;
+            $vehiclePlate = (string)$vehicle->plate_number;
+        } elseif ($vehiclePlate !== '') {
+            $vehicle = $db->table('vehicles')
+                ->where('deleted_at IS NULL', null, false)
+                ->where('plate_number', $vehiclePlate)
+                ->get()->getRow();
+            if ($vehicle) {
+                $vehicleId = (int)$vehicle->id;
+                $customerId = (int)$vehicle->customer_id;
+                $vehiclePlate = (string)$vehicle->plate_number;
+            }
+        }
+
+        if ($customerId !== null) {
+            $customer = $db->table('customers')->where('id', $customerId)->get()->getRow();
+            if ($customer) {
+                $customerName = (string)$customer->name;
+            }
+        } elseif ($customerName !== '') {
+            $customer = $db->table('customers')
+                ->where('deleted_at IS NULL', null, false)
+                ->where('name', $customerName)
+                ->get()->getRow();
+            if ($customer) {
+                $customerId = (int)$customer->id;
+                $customerName = (string)$customer->name;
+            }
+        }
+
+        return [
+            $customerId,
+            $vehicleId,
+            $customerName !== '' ? $customerName : null,
+            $vehiclePlate !== '' ? $vehiclePlate : null,
+        ];
     }
 }

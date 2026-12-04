@@ -6,7 +6,7 @@ h1{font-size:20px;margin:0} table{width:100%;border-collapse:collapse} th,td{bor
 </style></head><body>
 <h1>Invoice <?= esc($inv->invoice_number) ?></h1>
 <div class="muted">Tanggal: <?= esc($inv->invoice_date) ?> | Status: <?= esc($inv->status) ?></div>
-<p><strong>Pelanggan:</strong> <?= esc($inv->customer_name) ?><br><strong>Kendaraan:</strong> <?= esc($inv->plate_number) ?></p>
+<p><strong>Pelanggan:</strong> <?= esc($inv->customer_display_name ?: 'Pelanggan Umum') ?><br><strong>Kendaraan:</strong> <?= esc($inv->vehicle_display_plate ?: 'Tanpa kendaraan') ?></p>
 <table><thead><tr><th>Item</th><th>Tipe</th><th>Qty</th><th class="right">Harga</th><th class="right">Subtotal</th></tr></thead><tbody>
 <?php foreach($items as $it): ?><tr><td><?= esc($it->name) ?></td><td><?= esc($it->item_type) ?></td><td class="right"><?= esc($it->qty) ?></td><td class="right">Rp <?= number_format((float)$it->price,0,',','.') ?></td><td class="right">Rp <?= number_format((float)$it->subtotal,0,',','.') ?></td></tr><?php endforeach; ?>
 </tbody></table>

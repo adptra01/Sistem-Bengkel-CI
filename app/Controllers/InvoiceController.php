@@ -9,14 +9,14 @@ class InvoiceController extends BaseController
     public function index()
     {
         $db = \Config\Database::connect();
-        $rows = $db->table('invoices i')->select('i.*, c.name customer_name')->join('customers c','c.id=i.customer_id','left')->orderBy('i.id','DESC')->limit(100)->get()->getResult();
+        $rows = $db->table('invoices i')->select("i.*, COALESCE(NULLIF(i.customer_name,''), c.name) as customer_display_name")->join('customers c','c.id=i.customer_id','left')->orderBy('i.id','DESC')->limit(100)->get()->getResult();
         return view('invoices/index', ['title'=>'Invoice','rows'=>$rows]);
     }
 
     public function new()
     {
         $db = \Config\Database::connect();
-        $wos = $db->table('work_orders wo')->select('wo.id, wo.wo_number, c.name customer_name')->join('customers c','c.id=wo.customer_id','left')->where('wo.status','completed')->orderBy('wo.id','DESC')->get()->getResult();
+        $wos = $db->table('work_orders wo')->select("wo.id, wo.wo_number, COALESCE(NULLIF(wo.customer_name,''), c.name) as customer_display_name")->join('customers c','c.id=wo.customer_id','left')->where('wo.status','completed')->orderBy('wo.id','DESC')->get()->getResult();
         return view('invoices/new', ['title'=>'Buat Invoice','workOrders'=>$wos]);
     }
 
@@ -38,7 +38,7 @@ class InvoiceController extends BaseController
     public function show($id = null)
     {
         $db = \Config\Database::connect();
-        $inv = $db->table('invoices i')->select('i.*, c.name customer_name, v.plate_number')->join('customers c','c.id=i.customer_id','left')->join('vehicles v','v.id=i.vehicle_id','left')->where('i.id',(int)$id)->get()->getRow();
+        $inv = $db->table('invoices i')->select("i.*, COALESCE(NULLIF(i.customer_name,''), c.name) as customer_display_name, COALESCE(NULLIF(i.vehicle_plate,''), v.plate_number) as vehicle_display_plate")->join('customers c','c.id=i.customer_id','left')->join('vehicles v','v.id=i.vehicle_id','left')->where('i.id',(int)$id)->get()->getRow();
         if (! $inv) return redirect()->to('/invoices')->with('error','Invoice tidak ditemukan.');
         $items = $db->table('invoice_items')->where('invoice_id',(int)$id)->get()->getResult();
         $payments = $db->table('payments')->where('invoice_id',(int)$id)->orderBy('id','ASC')->get()->getResult();
@@ -48,7 +48,7 @@ class InvoiceController extends BaseController
     public function print($id = null)
     {
         $db = \Config\Database::connect();
-        $inv = $db->table('invoices i')->select('i.*, c.name customer_name, v.plate_number')->join('customers c','c.id=i.customer_id','left')->join('vehicles v','v.id=i.vehicle_id','left')->where('i.id',(int)$id)->get()->getRow();
+        $inv = $db->table('invoices i')->select("i.*, COALESCE(NULLIF(i.customer_name,''), c.name) as customer_display_name, COALESCE(NULLIF(i.vehicle_plate,''), v.plate_number) as vehicle_display_plate")->join('customers c','c.id=i.customer_id','left')->join('vehicles v','v.id=i.vehicle_id','left')->where('i.id',(int)$id)->get()->getRow();
         if (! $inv) return redirect()->to('/invoices')->with('error','Invoice tidak ditemukan.');
         $items = $db->table('invoice_items')->where('invoice_id',(int)$id)->get()->getResult();
         $payments = $db->table('payments')->where('invoice_id',(int)$id)->orderBy('id','ASC')->get()->getResult();
@@ -70,10 +70,11 @@ class InvoiceController extends BaseController
         $amount = (float)$this->request->getPost('amount');
         $method = (string)$this->request->getPost('method');
         $token = (string)$this->request->getPost('request_token');
+        $note = trim((string)$this->request->getPost('note'));
         if ($token === '') $token = bin2hex(random_bytes(16));
         try {
             $svc = new PaymentService();
-            $svc->create((int)$id, $amount, $method ?: 'cash', (int)auth()->id(), $token);
+            $svc->create((int)$id, $amount, $method ?: 'cash', (int)auth()->id(), $token, $note !== '' ? $note : null);
             return redirect()->back()->with('message','Pembayaran tersimpan.');
         } catch (\Throwable $e) {
             return redirect()->back()->with('error', $e->getMessage());

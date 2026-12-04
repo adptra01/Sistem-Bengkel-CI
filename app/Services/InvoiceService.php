@@ -35,12 +35,25 @@ class InvoiceService
             $existingInv = $db->table('invoices')->where('work_order_id', $workOrderId)->get()->getRow();
             if ($existingInv) { $db->transRollback(); return (int)$existingInv->id; }
 
+            $customerName = trim((string)($wo->customer_name ?? ''));
+            if ($customerName === '' && ! empty($wo->customer_id)) {
+                $customer = $db->table('customers')->where('id', (int)$wo->customer_id)->get()->getRow();
+                $customerName = (string)($customer->name ?? '');
+            }
+            $vehiclePlate = trim((string)($wo->vehicle_plate ?? ''));
+            if ($vehiclePlate === '' && ! empty($wo->vehicle_id)) {
+                $vehicle = $db->table('vehicles')->where('id', (int)$wo->vehicle_id)->get()->getRow();
+                $vehiclePlate = (string)($vehicle->plate_number ?? '');
+            }
+
             $invNo = $this->docs->nextNumber('INV', $db, date('Y-m-d'));
             $db->table('invoices')->insert([
                 'invoice_number' => $invNo,
                 'work_order_id' => $workOrderId,
-                'customer_id' => (int)$wo->customer_id,
-                'vehicle_id' => (int)$wo->vehicle_id,
+                'customer_id' => $wo->customer_id !== null ? (int)$wo->customer_id : null,
+                'vehicle_id' => $wo->vehicle_id !== null ? (int)$wo->vehicle_id : null,
+                'customer_name' => $customerName !== '' ? $customerName : null,
+                'vehicle_plate' => $vehiclePlate !== '' ? $vehiclePlate : null,
                 'invoice_date' => date('Y-m-d'),
                 'subtotal' => 0,
                 'total' => 0,
@@ -134,7 +147,7 @@ class InvoiceService
             }
             $invNo = $this->docs->nextNumber('INV', $db, date('Y-m-d'));
             $db->table('invoices')->insert([
-                'invoice_number'=>$invNo,'work_order_id'=>null,'customer_id'=>(int)$data['customer_id'],'vehicle_id'=>$data['vehicle_id'] ?? null,
+                'invoice_number'=>$invNo,'work_order_id'=>null,'customer_id'=>!empty($data['customer_id']) ? (int)$data['customer_id'] : null,'vehicle_id'=>!empty($data['vehicle_id']) ? (int)$data['vehicle_id'] : null,
                 'invoice_date'=>$data['invoice_date'] ?? date('Y-m-d'),'subtotal'=>0,'total'=>0,'paid_amount'=>0,'status'=>'unpaid',
                 'notes'=>$data['notes'] ?? null,'request_token'=>$requestToken,'created_by'=>$userId,
                 'created_at'=>date('Y-m-d H:i:s'),'updated_at'=>date('Y-m-d H:i:s')

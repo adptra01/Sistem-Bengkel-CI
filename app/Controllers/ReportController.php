@@ -41,7 +41,7 @@ class ReportController extends BaseController
         $invoiceCount = (int) ($totals->invoice_count ?? 0);
 
         $recentInvoices = $db->table('invoices i')
-            ->select('i.id, i.invoice_number, i.invoice_date, i.total, i.paid_amount, i.status, c.name AS customer_name')
+            ->select("i.id, i.invoice_number, i.invoice_date, i.total, i.paid_amount, i.status, COALESCE(NULLIF(i.customer_name,''), c.name) AS customer_name")
             ->join('customers c', 'c.id = i.customer_id', 'left')
             ->where('i.invoice_date >=', $start)
             ->where('i.invoice_date <=', $end)
@@ -98,7 +98,7 @@ class ReportController extends BaseController
         if (! $this->isValidDate($end)) $end = date('Y-m-d');
         $db = \Config\Database::connect();
         $rows = $db->table('invoices i')
-            ->select('i.invoice_number,i.invoice_date,i.total,i.paid_amount,i.status,c.name as customer_name')
+            ->select("i.invoice_number,i.invoice_date,i.total,i.paid_amount,i.status,COALESCE(NULLIF(i.customer_name,''), c.name) as customer_name")
             ->join('customers c','c.id=i.customer_id','left')
             ->where('i.invoice_date >=',$start)->where('i.invoice_date <=',$end)
             ->orderBy('i.invoice_date','ASC')->get()->getResultArray();

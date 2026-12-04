@@ -21,6 +21,12 @@ class InventoryController extends BaseController
         $partModel = new PartModel();
         $q = trim((string) $this->request->getGet('q'));
 
+        $filter = (string) $this->request->getGet('filter');
+        $db = \Config\Database::connect();
+        $totalCount = (int) $db->table('parts')->where('deleted_at IS NULL', null, false)->countAllResults();
+        $lowCount = (int) $db->table('parts')->where('deleted_at IS NULL', null, false)->where('stock_qty <= min_stock', null, false)->where('stock_qty >', 0)->countAllResults();
+        $outCount = (int) $db->table('parts')->where('deleted_at IS NULL', null, false)->where('stock_qty <=', 0)->countAllResults();
+
         $partModel->select('id, name, sku, stock_qty, min_stock, sell_price');
         if ($q !== '') {
             $partModel->groupStart()
@@ -28,16 +34,25 @@ class InventoryController extends BaseController
                 ->orLike('sku', $q)
                 ->groupEnd();
         }
+        if ($filter === 'low') {
+            $partModel->where('stock_qty <= min_stock', null, false)->where('stock_qty >', 0);
+        } elseif ($filter === 'out') {
+            $partModel->where('stock_qty <=', 0);
+        }
         $partModel->orderBy('name', 'ASC');
 
         $parts = $partModel->paginate(20);
         $pager = $partModel->pager;
 
         return view('inventory/index', [
-            'title' => 'Inventori',
-            'parts' => $parts,
-            'pager' => $pager,
-            'q'     => $q,
+            'title'      => 'Inventori',
+            'parts'      => $parts,
+            'pager'      => $pager,
+            'q'          => $q,
+            'filter'     => $filter,
+            'totalCount' => $totalCount,
+            'lowCount'   => $lowCount,
+            'outCount'   => $outCount,
         ]);
     }
 
@@ -50,6 +65,7 @@ class InventoryController extends BaseController
             'title'     => 'Stok Masuk',
             'parts'     => $partModel->orderBy('name', 'ASC')->findAll(),
             'suppliers' => $supplierModel->orderBy('name', 'ASC')->findAll(),
+            'selectedPartId' => (int) ($this->request->getGet('part_id') ?? 0),
         ]);
     }
 
@@ -103,6 +119,7 @@ class InventoryController extends BaseController
         return view('inventory/adjust', [
             'title' => 'Penyesuaian Stok',
             'parts' => $partModel->orderBy('name', 'ASC')->findAll(),
+            'selectedPartId' => (int) ($this->request->getGet('part_id') ?? 0),
         ]);
     }
 

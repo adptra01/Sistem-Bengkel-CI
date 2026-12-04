@@ -16,6 +16,7 @@ $routes->group('', ['filter' => 'session'], static function ($routes) {
     $routes->get('customers', 'CustomerController::index');
     $routes->get('customers/new', 'CustomerController::new');
     $routes->post('customers', 'CustomerController::create');
+    $routes->get('customers/(:num)', 'CustomerController::show/$1');
     $routes->get('customers/(:num)/edit', 'CustomerController::edit/$1');
     $routes->post('customers/(:num)/update', 'CustomerController::update/$1');
     $routes->post('customers/(:num)/delete', 'CustomerController::delete/$1');
@@ -56,6 +57,7 @@ $routes->group('', ['filter' => 'session'], static function ($routes) {
     $routes->get('work-orders/(:num)/edit', 'WorkOrderController::edit/$1');
     $routes->post('work-orders/(:num)/update', 'WorkOrderController::update/$1');
     $routes->post('work-orders/(:num)/status', 'WorkOrderController::status/$1');
+    $routes->post('work-orders/(:num)/complete', 'WorkOrderController::complete/$1');
     $routes->post('work-orders/parts/(:num)/issue', 'WorkOrderController::issuePart/$1');
 
     // Inventory

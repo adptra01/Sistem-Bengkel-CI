@@ -40,6 +40,46 @@ class CustomerController extends BaseController
         return view('customers/index', $data);
     }
 
+    public function show($id = null)
+    {
+        $customer = $this->customers->find((int) $id);
+        if (! $customer) {
+            return redirect()->to('/customers')->with('error', 'Pelanggan tidak ditemukan.');
+        }
+        $db = \Config\Database::connect();
+
+        $vehicles = $db->table('vehicles')
+            ->where('customer_id', (int) $id)
+            ->where('deleted_at IS NULL', null, false)
+            ->orderBy('plate_number', 'ASC')
+            ->get()->getResult();
+
+        $history = $db->table('work_orders wo')
+            ->select('wo.id, wo.wo_number, wo.status, wo.work_date, wo.notes, v.plate_number, v.brand, v.model, i.id as invoice_id, i.invoice_number, i.total as invoice_total, i.status as invoice_status')
+            ->join('vehicles v', 'v.id = wo.vehicle_id', 'left')
+            ->join('invoices i', 'i.work_order_id = wo.id', 'left')
+            ->where('wo.customer_id', (int) $id)
+            ->orderBy('wo.id', 'DESC')
+            ->limit(50)
+            ->get()->getResult();
+
+        $totalSpent = 0.0;
+        foreach ($history as $h) {
+            if ($h->invoice_id) {
+                $totalSpent += (float) $h->invoice_total;
+            }
+        }
+
+        return view('customers/show', [
+            'title'      => 'Pelanggan · ' . $customer->name,
+            'customer'   => $customer,
+            'vehicles'   => $vehicles,
+            'history'    => $history,
+            'totalSpent' => $totalSpent,
+            'isOwner'    => $this->isOwner(),
+        ]);
+    }
+
     public function new()
     {
         return view('customers/form', [

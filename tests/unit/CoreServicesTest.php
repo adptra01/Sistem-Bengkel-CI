@@ -64,6 +64,58 @@ class CoreServicesTest extends CIUnitTestCase
         $this->assertSame(8, (int)$part2->stock_qty);
     }
 
+    public function testWalkInWorkOrderCanCompleteAndInvoiceWithoutMasterData(): void
+    {
+        $m = $this->seedMaster();
+        $woSvc = new WorkOrderService();
+        $woId = $woSvc->create([
+            'customer_name' => 'Budi Walk-in',
+            'vehicle_plate' => 'B 9999 ZZ',
+            'work_date' => date('Y-m-d'),
+            'services' => [['service_id'=>$m['sid'],'service_name'=>'Service','qty'=>1,'price'=>100000]],
+            'parts' => [['part_id'=>$m['pid'],'part_name'=>'Oli','qty'=>2,'price'=>50000]],
+        ], 1);
+
+        $db = \Config\Database::connect();
+        $wo = $db->table('work_orders')->where('id', $woId)->get()->getRow();
+        $this->assertNull($wo->customer_id);
+        $this->assertNull($wo->vehicle_id);
+        $this->assertSame('Budi Walk-in', $wo->customer_name);
+        $this->assertSame('B 9999 ZZ', $wo->vehicle_plate);
+
+        $invoiceId = $woSvc->completeAndInvoice($woId, 1, 'walkin-token');
+        $invoice = $db->table('invoices')->where('id', $invoiceId)->get()->getRow();
+        $this->assertSame('Budi Walk-in', $invoice->customer_name);
+        $this->assertSame('B 9999 ZZ', $invoice->vehicle_plate);
+
+        $part = $db->table('parts')->where('id', $m['pid'])->get()->getRow();
+        $this->assertSame(8, (int)$part->stock_qty);
+
+        // Idempoten: aksi selesai kedua tidak membuat invoice/stok ganda.
+        $again = $woSvc->completeAndInvoice($woId, 1, 'walkin-token-2');
+        $this->assertSame($invoiceId, $again);
+        $this->assertSame(1, $db->table('invoices')->where('work_order_id', $woId)->countAllResults());
+        $this->assertSame(8, (int)$db->table('parts')->where('id', $m['pid'])->get()->getRow()->stock_qty);
+    }
+
+    public function testTypedExistingCustomerNameAndPlateLinkToMaster(): void
+    {
+        $m = $this->seedMaster();
+        $woId = (new WorkOrderService())->create([
+            'customer_name' => 'C1',
+            'vehicle_plate' => 'B1',
+            'work_date' => date('Y-m-d'),
+            'services' => [],
+            'parts' => [],
+        ], 1);
+
+        $wo = \Config\Database::connect()->table('work_orders')->where('id', $woId)->get()->getRow();
+        $this->assertSame($m['cid'], (int)$wo->customer_id);
+        $this->assertSame($m['vid'], (int)$wo->vehicle_id);
+        $this->assertSame('C1', $wo->customer_name);
+        $this->assertSame('B1', $wo->vehicle_plate);
+    }
+
     public function testPaymentPartialAndOverpayRejected(): void
     {
         $m = $this->seedMaster();
