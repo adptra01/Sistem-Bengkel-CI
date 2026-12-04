@@ -65,8 +65,9 @@
 <div class="max-w-7xl mx-auto" x-data="woForm()">
   <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div class="flex items-center gap-3">
-      <a aria-label="Kembali" href="<?= $isEdit ? '/work-orders/'.$wo->id : '/work-orders' ?>" class="p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+      <a href="<?= $isEdit ? '/work-orders/'.$wo->id : '/work-orders' ?>" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-600 hover:bg-slate-50">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        Kembali
       </a>
       <div>
         <div class="text-sm text-slate-500">Work Order</div>
@@ -288,7 +289,6 @@
             <button type="submit" name="action" value="save" class="w-full inline-flex justify-center px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition">
               <?= $isEdit ? 'Simpan Perubahan' : 'Simpan sebagai Draft' ?>
             </button>
-            <a href="<?= $isEdit ? '/work-orders/'.$wo->id : '/work-orders' ?>" class="w-full inline-flex justify-center px-4 py-2 text-slate-500 text-sm font-medium hover:text-slate-800">Batal</a>
           </div>
           <p class="text-[11px] text-slate-400 mt-3 leading-relaxed">Stok sparepart otomatis dikeluarkan saat invoice dibuat. Draft tidak mengurangi stok.</p>
         </div>

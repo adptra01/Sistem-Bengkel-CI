@@ -205,13 +205,7 @@
 
         <div class="mx-0.5 hidden h-6 w-px bg-border sm:block"></div>
 
-        <?php if ($currentPath === '/work-orders/new'): ?>
-          <a href="/work-orders" class="btn btn-outline btn-sm sm:h-10 sm:px-4">
-            <?= ui('icon', ['name' => 'arrow-left', 'class' => 'size-4']) ?>
-            <span class="hidden sm:inline">Daftar Work Order</span>
-            <span class="sm:hidden">Daftar WO</span>
-          </a>
-        <?php else: ?>
+        <?php if ($currentPath !== '/work-orders/new'): ?>
           <a href="/work-orders/new" class="btn btn-primary btn-sm sm:h-10 sm:px-4">
             <?= ui('icon', ['name' => 'plus', 'class' => 'size-4']) ?>
             <span class="hidden sm:inline">Work Order Baru</span>
